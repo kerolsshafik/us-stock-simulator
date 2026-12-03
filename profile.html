@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حساب المستخدم وتغيير كلمة السر</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header id="app-navbar" class="topbar"></header>
+
+  <main class="container-narrow">
+    <div class="card">
+      <div class="card-title">
+        <span>إعدادات الحساب (users.json)</span>
+        <span class="badge badge-up">مسجل دخول</span>
+      </div>
+
+      <div class="field">
+        <label>الاسم</label>
+        <input type="text" id="uName" />
+      </div>
+
+      <div class="field">
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="uEmail" class="ltr" />
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>كلمة السر الجديدة (اختياري)</label>
+          <input type="password" id="uNewPass" class="ltr" placeholder="اتركها فارغة بدون تغيير" />
+        </div>
+        <div class="field">
+          <label>تأكيد كلمة السر الجديدة</label>
+          <input type="password" id="uConfirmPass" class="ltr" placeholder="أعد كتابتها" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>GitHub Token (مطلوب للحفظ في users.json على GitHub)</label>
+        <input type="password" id="ghToken" class="ltr" placeholder="ghp_ / github_pat_" />
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" style="flex:1" onclick="saveProfile()">حفظ في users.json على GitHub</button>
+        <button class="btn btn-down" onclick="logout()">خروج</button>
+      </div>
+
+      <div id="status" class="status-box">جاري تحميل بيانات الحساب...</div>
+    </div>
+
+    <!-- Optional EmailJS Notification Hook -->
+    <div class="card">
+      <details class="gh-settings">
+        <summary>إشعار البريد عند تغيير كلمة السر (EmailJS - اختياري)</summary>
+        <div style="margin-top:10px;font-size:12px;color:var(--muted)">
+          لو عندك حساب مجاني على EmailJS وعاوز يبعت إشعار إيميل أول ما تغير كلمة السر، حط الإعدادات هنا (اختياري):
+        </div>
+        <div class="form-grid" style="margin-top:8px">
+          <div class="field"><label>Service ID</label><input type="text" id="ejService" class="ltr" /></div>
+          <div class="field"><label>Template ID</label><input type="text" id="ejTemplate" class="ltr" /></div>
+        </div>
+        <div class="field"><label>Public Key</label><input type="text" id="ejKey" class="ltr" /></div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="ejEnabled" />
+          <span>تفعيل إرسال إيميل عند تغيير كلمة السر</span>
+        </label>
+      </details>
+    </div>
+  </main>
+
+  <script src="assets/github-api.js"></script>
+  <script>
+    const session = StockGitHub.getSession();
+    if (!session) {
+      window.location.href = "login.html";
+    }
+    StockGitHub.renderNavbar("profile");
+
+    let allUsers = [];
+    let userIdx = -1;
+    let currentSha = null;
+
+    function setStatus(msg, type = "") {
+      const el = document.getElementById("status");
+      el.className = `status-box ${type}`;
+      el.innerText = msg;
+    }
+
+    function loadSavedTokens() {
+      const cfg = StockGitHub.getConfig();
+      document.getElementById("ghToken").value = cfg.token;
+      ["ejService", "ejTemplate", "ejKey"].forEach(id => {
+        const val = localStorage.getItem("stockpro_" + id);
+        if (val) document.getElementById(id).value = val;
+      });
+      document.getElementById("ejEnabled").checked = localStorage.getItem("stockpro_ejEnabled") === "1";
+    }
+
+    async function loadUser() {
+      try {
+        const { data, sha, source } = await StockGitHub.readRepoJson("users.json", {
+          preferApi: true,
+          useLocalOverride: true
+        });
+        allUsers = Array.isArray(data) ? data : [];
+        currentSha = sha;
+        userIdx = allUsers.findIndex(
+          u => String(u.email).toLowerCase() === String(session.email).toLowerCase()
+        );
+        if (userIdx === -1) {
+          setStatus("لم يتم العثور على الحساب في users.json.", "err");
+          return;
+        }
+        document.getElementById("uName").value = allUsers[userIdx].name || "";
+        document.getElementById("uEmail").value = allUsers[userIdx].email || "";
+        setStatus(`تم تحميل بيانات الحساب (${source}).`, "ok");
+      } catch (err) {
+        setStatus(err.message, "err");
+      }
+    }
+
+    async function maybeSendEmailNotice(userEmail, userName) {
+      const enabled = document.getElementById("ejEnabled").checked;
+      const serviceId = document.getElementById("ejService").value.trim();
+      const templateId = document.getElementById("ejTemplate").value.trim();
+      const publicKey = document.getElementById("ejKey").value.trim();
+
+      localStorage.setItem("stockpro_ejEnabled", enabled ? "1" : "0");
+      localStorage.setItem("stockpro_ejService", serviceId);
+      localStorage.setItem("stockpro_ejTemplate", templateId);
+      localStorage.setItem("stockpro_ejKey", publicKey);
+
+      if (!enabled || !serviceId || !templateId || !publicKey) return false;
+
+      const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          service_id: serviceId,
+          template_id: templateId,
+          user_id: publicKey,
+          template_params: {
+            to_email: userEmail,
+            to_name: userName,
+            message: "تم تحديث بيانات حسابك وكلمة السر بنجاح في منصة محاكي البورصة الأمريكية."
+          }
+        })
+      });
+      return res.ok;
+    }
+
+    async function saveProfile() {
+      if (userIdx === -1) return setStatus("بيانات الحساب غير محملة.", "err");
+
+      const newName = document.getElementById("uName").value.trim();
+      const newEmail = document.getElementById("uEmail").value.trim();
+      const newPass = document.getElementById("uNewPass").value;
+      const confirmPass = document.getElementById("uConfirmPass").value;
+      const token = document.getElementById("ghToken").value.trim();
+
+      if (!newName || !newEmail) {
+        return setStatus("الاسم والبريد الإلكتروني مطلوبان.", "err");
+      }
+      if (newPass && newPass !== confirmPass) {
+        return setStatus("كلمة السر الجديدة غير متطابقة مع التأكيد.", "err");
+      }
+
+      StockGitHub.saveConfig({ token });
+
+      allUsers[userIdx] = {
+        name: newName,
+        email: newEmail,
+        password_hash: newPass
+          ? await StockGitHub.sha256(newPass)
+          : allUsers[userIdx].password_hash
+      };
+
+      setStatus("جاري حفظ التعديلات في users.json على GitHub...");
+      try {
+        const res = await StockGitHub.writeRepoJson(
+          "users.json",
+          allUsers,
+          `Update user profile (${newEmail})`,
+          currentSha
+        );
+        currentSha = res.sha;
+        StockGitHub.setSession(allUsers[userIdx]);
+        StockGitHub.renderNavbar("profile");
+        document.getElementById("uNewPass").value = "";
+        document.getElementById("uConfirmPass").value = "";
+
+        let msg = "تم حفظ الاسم والإيميل وكلمة السر المشفرة في users.json على GitHub!";
+        if (newPass) {
+          const emailed = await maybeSendEmailNotice(newEmail, newName).catch(() => false);
+          if (emailed) msg += " (وتم إرسال إشعار بالبريد الإلكتروني)";
+        }
+        setStatus(msg, "ok");
+      } catch (err) {
+        setStatus(err.message, "err");
+      }
+    }
+
+    function logout() {
+      StockGitHub.clearSession();
+      window.location.href = "login.html";
+    }
+
+    loadSavedTokens();
+    loadUser();
+  </script>
+</body>
+</html>

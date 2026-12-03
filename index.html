@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة التداول - محاكي البورصة الأمريكية</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header id="app-navbar" class="topbar"></header>
+
+  <main class="container">
+    <div class="grid-main">
+      <!-- Chart & Metrics Column -->
+      <div>
+        <div class="card">
+          <div class="ticker-header">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <span id="stockSymbol" class="ltr" style="font-size:24px;font-weight:800">--</span>
+                <span id="stockExchange" class="badge badge-neutral ltr">--</span>
+                <span id="stockTimeframe" class="badge badge-neutral ltr">--</span>
+                <span id="marketBadge" class="badge badge-neutral">--</span>
+              </div>
+              <div id="stockName" style="color:var(--muted);font-size:14px;margin-top:4px">جاري تحميل بيانات السهم...</div>
+            </div>
+
+            <div style="text-align:left">
+              <div id="stockPrice" class="ticker-price ltr">$0.00</div>
+              <div id="stockChange" class="ltr" style="font-size:14px;font-weight:700">--</div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-bottom:12px;align-items:center;justify-content:space-between">
+            <div class="btn-row">
+              <button class="btn btn-sm" onclick="refreshStock()">تحديث من JSON الآن</button>
+              <button id="clearPreviewBtn" class="btn btn-secondary btn-sm" style="display:none" onclick="clearLocalPreview()">العودة لملف GitHub</button>
+              <label class="checkbox-row" style="padding:0 6px">
+                <input type="checkbox" id="autoRefreshChk" />
+                <span>تحديث تلقائي (كل 15 ثانية)</span>
+              </label>
+            </div>
+            <div id="dataSourceBadge" class="badge badge-neutral ltr">Source: --</div>
+          </div>
+
+          <div class="chart-wrap">
+            <div id="chartTooltip" class="chart-tooltip"></div>
+            <canvas id="stockCanvas"></canvas>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-box">
+              <div class="metric-label">سعر الافتتاح</div>
+              <div id="mOpen" class="metric-val ltr">--</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">أعلى سعر</div>
+              <div id="mHigh" class="metric-val ltr">--</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">أقل سعر</div>
+              <div id="mLow" class="metric-val ltr">--</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">نسبة الصعود / الهبوط</div>
+              <div id="mRatio" class="metric-val ltr">--</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">التذبذب</div>
+              <div id="mVol" class="metric-val ltr">--</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">مؤشر RSI</div>
+              <div id="mRsi" class="metric-val ltr">--</div>
+            </div>
+          </div>
+
+          <div id="marketStatusMsg" class="status-box" style="margin-top:12px">--</div>
+        </div>
+      </div>
+
+      <!-- Trading Execution & Portfolio Column -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>تنفيذ عملية تداول</span>
+            <span class="badge badge-neutral">يقرأ أحدث JSON</span>
+          </div>
+
+          <div class="field">
+            <label>عدد الأسهم (الكمية)</label>
+            <input type="number" id="tradeQty" min="1" step="1" value="5" />
+          </div>
+
+          <div class="metric-box" style="margin-bottom:12px">
+            <div class="metric-label">القيمة التقديرية للصفقة</div>
+            <div id="orderEstValue" class="metric-val ltr">$0.00</div>
+          </div>
+
+          <div class="form-grid">
+            <button id="buyBtn" class="btn btn-up" onclick="executeTrade('buy')">شراء (Buy)</button>
+            <button id="sellBtn" class="btn btn-down" onclick="executeTrade('sell')">بيع (Sell)</button>
+          </div>
+
+          <div id="tradeStatus" class="status-box">كل عملية شراء أو بيع بتفتح ملف stock.json أولاً وتقرأ أحدث سعر وفلاجز.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>محفظتك التجريبية</span>
+            <button class="btn btn-secondary btn-sm" onclick="resetPortfolio()">إعادة ضبط</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="metric-box">
+              <div class="metric-label">الرصيد النقدي</div>
+              <div id="pCash" class="metric-val ltr">$10,000.00</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">الأسهم المملوكة</div>
+              <div id="pShares" class="metric-val ltr">0</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">متوسط سعر الشراء</div>
+              <div id="pAvg" class="metric-val ltr">$0.00</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">الربح / الخسارة</div>
+              <div id="pPnl" class="metric-val ltr">$0.00</div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:700">سجل العمليات الأخيرة</div>
+            <div id="tradeLog" class="table-scroll" style="padding:8px;font-size:12px;color:var(--muted)">
+              لا توجد عمليات بعد.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <details class="gh-settings">
+            <summary>إعدادات مصدر البيانات (GitHub)</summary>
+            <div style="margin-top:10px">
+              <div class="field">
+                <label>Owner</label>
+                <input type="text" id="cfgOwner" />
+              </div>
+              <div class="field">
+                <label>Repository</label>
+                <input type="text" id="cfgRepo" />
+              </div>
+              <div class="field">
+                <label>Branch</label>
+                <input type="text" id="cfgBranch" />
+              </div>
+              <button class="btn btn-secondary btn-sm btn-full" onclick="saveGitHubCfg()">حفظ وإعادة التحميل</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/github-api.js"></script>
+  <script src="assets/chart.js"></script>
+  <script>
+    StockGitHub.renderNavbar("index");
+
+    const PORTFOLIO_KEY = "stockpro_portfolio_v1";
+    let currentStock = null;
+    let displayPrice = 0;
+    let autoTimer = null;
+    let jitterTimer = null;
+
+    const chart = new StockChartRenderer(
+      document.getElementById("stockCanvas"),
+      document.getElementById("chartTooltip")
+    );
+
+    function loadCfgInputs() {
+      const cfg = StockGitHub.getConfig();
+      document.getElementById("cfgOwner").value = cfg.owner;
+      document.getElementById("cfgRepo").value = cfg.repo;
+      document.getElementById("cfgBranch").value = cfg.branch;
+    }
+
+    function saveGitHubCfg() {
+      StockGitHub.saveConfig({
+        owner: document.getElementById("cfgOwner").value,
+        repo: document.getElementById("cfgRepo").value,
+        branch: document.getElementById("cfgBranch").value
+      });
+      refreshStock();
+    }
+
+    function getPortfolio() {
+      try {
+        const raw = localStorage.getItem(PORTFOLIO_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { cash: 10000, shares: 0, avgCost: 0, logs: [] };
+    }
+
+    function savePortfolio(p) {
+      localStorage.setItem(PORTFOLIO_KEY, JSON.stringify(p));
+    }
+
+    function resetPortfolio() {
+      const p = { cash: 10000, shares: 0, avgCost: 0, logs: [] };
+      savePortfolio(p);
+      renderPortfolio();
+    }
+
+    function renderPortfolio() {
+      const p = getPortfolio();
+      document.getElementById("pCash").innerText = `$${p.cash.toFixed(2)}`;
+      document.getElementById("pShares").innerText = String(p.shares);
+      document.getElementById("pAvg").innerText = `$${p.avgCost.toFixed(2)}`;
+
+      const pnl = p.shares > 0 ? (displayPrice - p.avgCost) * p.shares : 0;
+      const pnlEl = document.getElementById("pPnl");
+      pnlEl.innerText = `${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)}`;
+      pnlEl.style.color = pnl > 0 ? "var(--up)" : pnl < 0 ? "var(--down)" : "var(--text)";
+
+      const logEl = document.getElementById("tradeLog");
+      if (!p.logs.length) {
+        logEl.innerHTML = "لا توجد عمليات بعد.";
+      } else {
+        logEl.innerHTML = p.logs
+          .slice(0, 12)
+          .map(
+            item => `<div style="padding:5px 0;border-bottom:1px solid var(--border)">
+              <strong style="color:${item.type === "buy" ? "var(--up)" : "var(--down)"}">${item.type === "buy" ? "شراء" : "بيع"}</strong>
+              ${item.qty} × <span class="ltr">${StockGitHub.escapeHtml(item.symbol)}</span>
+              بسعر <span class="ltr">$${item.price.toFixed(2)}</span>
+              <span style="float:left;color:var(--muted)" class="ltr">${item.time}</span>
+            </div>`
+          )
+          .join("");
+      }
+    }
+
+    function updateOrderEstimate() {
+      const qty = Math.max(0, Number(document.getElementById("tradeQty").value) || 0);
+      document.getElementById("orderEstValue").innerText = `$${(qty * displayPrice).toFixed(2)}`;
+    }
+
+    function renderStockUI(stock, source) {
+      currentStock = stock;
+      displayPrice = Number(stock.price) || 0;
+
+      document.getElementById("stockSymbol").innerText = stock.symbol || "--";
+      document.getElementById("stockExchange").innerText = stock.exchange || "US";
+      document.getElementById("stockTimeframe").innerText = `${stock.timeframe || "15m"}`;
+      document.getElementById("stockName").innerText = `${stock.name || ""} — ${stock.period_label || ""}`;
+      document.getElementById("dataSourceBadge").innerText = `Source: ${source}`;
+      document.getElementById("clearPreviewBtn").style.display = source === "local-preview" ? "inline-flex" : "none";
+
+      const flags = stock.flags || {};
+      const isOpen = flags.is_trading_open !== false;
+      const badge = document.getElementById("marketBadge");
+      badge.innerText = isOpen ? "السوق مفتوح" : "السوق مغلق";
+      badge.className = `badge ${isOpen ? "badge-up" : "badge-down"}`;
+
+      document.getElementById("buyBtn").disabled = !isOpen || flags.allow_buy === false;
+      document.getElementById("sellBtn").disabled = !isOpen || flags.allow_sell === false;
+      document.getElementById("marketStatusMsg").innerText = flags.status_message || (isOpen ? "التداول متاح." : "التداول متوقف من لوحة التحكم.");
+
+      updatePriceBanner(stock, displayPrice);
+      chart.setData(stock);
+
+      const candles = stock.candles || [];
+      const highs = candles.map(c => c.high);
+      const lows = candles.map(c => c.low);
+      const rsiArr = StockMath.calcRSI(candles, stock.indicators?.rsi?.period || 14);
+      const lastRsi = rsiArr.length ? rsiArr[rsiArr.length - 1] : null;
+
+      document.getElementById("mOpen").innerText = `$${Number(stock.base_price || 0).toFixed(2)}`;
+      document.getElementById("mHigh").innerText = highs.length ? `$${Math.max(...highs).toFixed(2)}` : "--";
+      document.getElementById("mLow").innerText = lows.length ? `$${Math.min(...lows).toFixed(2)}` : "--";
+      document.getElementById("mRatio").innerText = `▲${stock.up_ratio ?? 50}% / ▼${stock.down_ratio ?? 50}%`;
+      document.getElementById("mVol").innerText = `${stock.volatility ?? 0}%`;
+      document.getElementById("mRsi").innerText = lastRsi !== null ? String(lastRsi) : "--";
+
+      updateOrderEstimate();
+      renderPortfolio();
+      configureJitter();
+    }
+
+    function updatePriceBanner(stock, priceNow) {
+      const base = Number(stock.base_price) || priceNow;
+      const diff = priceNow - base;
+      const pct = base ? (diff / base) * 100 : 0;
+      const isUp = diff >= 0;
+
+      const priceEl = document.getElementById("stockPrice");
+      priceEl.innerText = `$${priceNow.toFixed(2)}`;
+      priceEl.style.color = isUp ? "var(--up)" : "var(--down)";
+
+      const chgEl = document.getElementById("stockChange");
+      chgEl.innerText = `${isUp ? "▲ +" : "▼ "}${diff.toFixed(2)} (${isUp ? "+" : ""}${pct.toFixed(2)}%)`;
+      chgEl.style.color = isUp ? "var(--up)" : "var(--down)";
+    }
+
+    function configureJitter() {
+      if (jitterTimer) {
+        clearInterval(jitterTimer);
+        jitterTimer = null;
+      }
+      if (!currentStock?.flags?.live_jitter || !currentStock.candles?.length) return;
+      const maxSwing = (Number(currentStock.flags.jitter_percent) || 0.15) / 100;
+      jitterTimer = setInterval(() => {
+        const clone = JSON.parse(JSON.stringify(currentStock));
+        const last = clone.candles[clone.candles.length - 1];
+        const delta = (Math.random() * 2 - 1) * maxSwing * currentStock.price;
+        displayPrice = Math.max(0.01, Number((currentStock.price + delta).toFixed(2)));
+        last.close = displayPrice;
+        last.high = Math.max(last.high, displayPrice);
+        last.low = Math.min(last.low, displayPrice);
+        updatePriceBanner(clone, displayPrice);
+        chart.setData(clone);
+        updateOrderEstimate();
+        renderPortfolio();
+      }, 2200);
+    }
+
+    function clearLocalPreview() {
+      localStorage.removeItem("local_preview_stock.json");
+      refreshStock();
+    }
+
+    async function refreshStock() {
+      try {
+        const { data, source } = await StockGitHub.readRepoJson("stock.json", {
+          preferApi: true,
+          useLocalOverride: true
+        });
+        renderStockUI(data, source);
+        return data;
+      } catch (err) {
+        document.getElementById("marketStatusMsg").innerText = err.message;
+        return null;
+      }
+    }
+
+    async function executeTrade(type) {
+      const statusEl = document.getElementById("tradeStatus");
+      statusEl.className = "status-box";
+      statusEl.innerText = "جاري قراءة أحدث بيانات من stock.json قبل التنفيذ...";
+
+      const latest = await refreshStock();
+      if (!latest) {
+        statusEl.className = "status-box err";
+        statusEl.innerText = "فشل قراءة stock.json.";
+        return;
+      }
+
+      const flags = latest.flags || {};
+      if (flags.require_login_to_trade && !StockGitHub.getSession()) {
+        statusEl.className = "status-box err";
+        statusEl.innerHTML = 'يجب <a href="login.html" style="color:#93c5fd">تسجيل الدخول</a> أولاً لتنفيذ الصفقات.';
+        return;
+      }
+      if (flags.is_trading_open === false) {
+        statusEl.className = "status-box err";
+        statusEl.innerText = "تم رفض العملية: السوق مغلق في ملف stock.json.";
+        return;
+      }
+      if (type === "buy" && flags.allow_buy === false) {
+        statusEl.className = "status-box err";
+        statusEl.innerText = "تم إيقاف الشراء من لوحة التحكم.";
+        return;
+      }
+      if (type === "sell" && flags.allow_sell === false) {
+        statusEl.className = "status-box err";
+        statusEl.innerText = "تم إيقاف البيع من لوحة التحكم.";
+        return;
+      }
+
+      const qty = Math.floor(Number(document.getElementById("tradeQty").value) || 0);
+      if (qty <= 0) {
+        statusEl.className = "status-box err";
+        statusEl.innerText = "أدخل كمية صحيحة.";
+        return;
+      }
+
+      const execPrice = Number(latest.price);
+      const total = qty * execPrice;
+      const p = getPortfolio();
+
+      if (type === "buy") {
+        if (p.cash < total) {
+          statusEl.className = "status-box err";
+          statusEl.innerText = `الرصيد غير كافٍ (المطلوب $${total.toFixed(2)}).`;
+          return;
+        }
+        const newCost = p.shares * p.avgCost + total;
+        p.shares += qty;
+        p.avgCost = Number((newCost / p.shares).toFixed(2));
+        p.cash = Number((p.cash - total).toFixed(2));
+      } else {
+        if (p.shares < qty) {
+          statusEl.className = "status-box err";
+          statusEl.innerText = `لا تملك ${qty} سهم (تملك ${p.shares} فقط).`;
+          return;
+        }
+        p.shares -= qty;
+        p.cash = Number((p.cash + total).toFixed(2));
+        if (p.shares === 0) p.avgCost = 0;
+      }
+
+      const nowTime = new Date().toLocaleTimeString("en-GB", { hour12: false });
+      p.logs.unshift({ type, qty, symbol: latest.symbol, price: execPrice, time: nowTime });
+      savePortfolio(p);
+      renderPortfolio();
+
+      statusEl.className = "status-box ok";
+      statusEl.innerText = `تم ${type === "buy" ? "شراء" : "بيع"} ${qty} سهم ${latest.symbol} بسعر $${execPrice.toFixed(2)} (الإجمالي $${total.toFixed(2)}).`;
+    }
+
+    document.getElementById("tradeQty").addEventListener("input", updateOrderEstimate);
+    document.getElementById("autoRefreshChk").addEventListener("change", e => {
+      if (autoTimer) clearInterval(autoTimer);
+      autoTimer = e.target.checked ? setInterval(refreshStock, 15000) : null;
+    });
+
+    loadCfgInputs();
+    refreshStock();
+  </script>
+</body>
+</html>

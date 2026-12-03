@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استوديو المؤشر ولوحة التحكم - stock.json</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header id="app-navbar" class="topbar"></header>
+
+  <main class="container">
+    <div class="grid-studio">
+      <!-- Left Controls Column -->
+      <div>
+        <!-- GitHub Settings -->
+        <div class="card">
+          <details class="gh-settings" open>
+            <summary>1. اتصال GitHub وحفظ الملف</summary>
+            <div style="margin-top:10px">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Owner</label>
+                  <input type="text" id="ghOwner" />
+                </div>
+                <div class="field">
+                  <label>Repository</label>
+                  <input type="text" id="ghRepo" />
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label>Branch</label>
+                  <input type="text" id="ghBranch" value="main" />
+                </div>
+                <div class="field">
+                  <label>Token (للحفظ المباشر على GitHub)</label>
+                  <input type="password" id="ghToken" placeholder="ghp_ / github_pat_" />
+                </div>
+              </div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:10px">
+                الـ Token بيتحفظ في متصفحك فقط.
+                <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:#60a5fa">إنشاء Fine-grained Token بصلاحية Contents: Read & Write</a>
+              </div>
+              <button class="btn btn-secondary btn-full" onclick="loadFromGitHub()">جلب stock.json الحالي من GitHub</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- Stock Identity & Presets -->
+        <div class="card">
+          <div class="card-title">
+            <span>2. السهم الأمريكي والفترة الزمنية</span>
+            <span class="badge badge-neutral">أمثلة جاهزة</span>
+          </div>
+          <div class="btn-row" style="margin-bottom:12px">
+            <button class="btn btn-secondary btn-sm ltr" onclick="applyPreset('NVDA','NVIDIA Corporation','NASDAQ',134.5,6.17)">NVDA</button>
+            <button class="btn btn-secondary btn-sm ltr" onclick="applyPreset('AAPL','Apple Inc.','NASDAQ',228.0,2.85)">AAPL</button>
+            <button class="btn btn-secondary btn-sm ltr" onclick="applyPreset('TSLA','Tesla, Inc.','NASDAQ',342.0,-3.40)">TSLA</button>
+            <button class="btn btn-secondary btn-sm ltr" onclick="applyPreset('MSFT','Microsoft Corp.','NASDAQ',421.5,1.95)">MSFT</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>رمز السهم (Symbol)</label>
+              <input type="text" id="fSymbol" class="ltr" oninput="syncMetaToModel()" />
+            </div>
+            <div class="field">
+              <label>البورصة (Exchange)</label>
+              <input type="text" id="fExchange" class="ltr" oninput="syncMetaToModel()" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>اسم الشركة</label>
+            <input type="text" id="fName" oninput="syncMetaToModel()" />
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label>الفترة (Timeframe)</label>
+              <select id="fTimeframe" onchange="syncMetaToModel()">
+                <option value="1m">1m</option>
+                <option value="5m">5m</option>
+                <option value="15m">15m</option>
+                <option value="1H">1H</option>
+                <option value="4H">4H</option>
+                <option value="1D">1D</option>
+                <option value="1W">1W</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>عدد الشموع</label>
+              <input type="number" id="fCandleCount" min="8" max="80" value="26" />
+            </div>
+            <div class="field">
+              <label>وقت البداية</label>
+              <input type="text" id="fStartTime" class="ltr" value="09:30" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>وصف الفترة</label>
+            <input type="text" id="fPeriodLabel" oninput="syncMetaToModel()" />
+          </div>
+        </div>
+
+        <!-- Pattern & Ratio Generator -->
+        <div class="card">
+          <div class="card-title">
+            <span>3. تشكيل الصعود والهبوط والنسبة %</span>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label>سعر البداية ($)</label>
+              <input type="number" step="0.01" id="fBasePrice" oninput="recalcTargetFromPct()" />
+            </div>
+            <div class="field">
+              <label>نسبة التغير (%)</label>
+              <input type="number" step="0.1" id="fChangePct" oninput="recalcTargetFromPct()" />
+            </div>
+            <div class="field">
+              <label>السعر النهائي ($)</label>
+              <input type="number" step="0.01" id="fTargetPrice" oninput="recalcPctFromTarget()" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>الاتجاه العام</label>
+              <select id="fDirection">
+                <option value="up">صعود (Up)</option>
+                <option value="down">هبوط (Down)</option>
+                <option value="sideways">عرضي (Sideways)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>شكل الموجة / المؤشر</label>
+              <select id="fShape">
+                <option value="rally">صعود تدريجي (Bullish Rally)</option>
+                <option value="drop">هبوط تدريجي (Bearish Drop)</option>
+                <option value="pump_dump">صعود ثم هبوط (Pump & Dip)</option>
+                <option value="dip_rebound">هبوط ثم ارتداد (Dip & Rebound)</option>
+                <option value="breakout">تجميع ثم انفجار سعري (Breakout)</option>
+                <option value="sideways">تذبذب عرضي (Range)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>نسبة الصعود مقابل الهبوط: <strong id="ratioLabel" class="ltr">68% ▲ / 32% ▼</strong></label>
+            <input type="range" id="fUpRatio" min="5" max="95" value="68" oninput="updateRatioLabel()" />
+          </div>
+
+          <div class="field">
+            <label>نسبة التذبذب لكل شمعة (Volatility): <strong id="volLabel" class="ltr">1.8%</strong></label>
+            <input type="range" id="fVolatility" min="0.2" max="5" step="0.1" value="1.8" oninput="updateVolLabel()" />
+          </div>
+
+          <button class="btn btn-full" onclick="generateCandles()">توليد شكل المؤشر والشموع حسب الإعدادات</button>
+        </div>
+
+        <!-- Technical Indicators & Levels -->
+        <div class="card">
+          <div class="card-title"><span>4. المؤشرات الفنية والمستويات</span></div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label>نوع الشارت</label>
+              <select id="fChartType" onchange="syncIndicatorsToModel()">
+                <option value="candlestick">شموع يابانية</option>
+                <option value="line">خطي / مساحي</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>الدعم (Support)</label>
+              <input type="number" step="0.01" id="fSupport" oninput="syncIndicatorsToModel()" />
+            </div>
+            <div class="field">
+              <label>المقاومة (Resistance)</label>
+              <input type="number" step="0.01" id="fResistance" oninput="syncIndicatorsToModel()" />
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label>الهدف (Target)</label>
+              <input type="number" step="0.01" id="fGoalPrice" oninput="syncIndicatorsToModel()" />
+            </div>
+            <div class="field">
+              <label>فترة SMA</label>
+              <input type="number" id="fSmaPeriod" min="2" max="50" value="7" oninput="syncIndicatorsToModel()" />
+            </div>
+            <div class="field">
+              <label>فترة EMA</label>
+              <input type="number" id="fEmaPeriod" min="2" max="50" value="14" oninput="syncIndicatorsToModel()" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label class="checkbox-row"><input type="checkbox" id="fSmaOn" checked onchange="syncIndicatorsToModel()" /> إظهار SMA</label>
+            <label class="checkbox-row"><input type="checkbox" id="fEmaOn" checked onchange="syncIndicatorsToModel()" /> إظهار EMA</label>
+            <label class="checkbox-row"><input type="checkbox" id="fRsiOn" checked onchange="syncIndicatorsToModel()" /> إظهار RSI (14)</label>
+            <label class="checkbox-row"><input type="checkbox" id="fVolOn" checked onchange="syncIndicatorsToModel()" /> إظهار Volume</label>
+          </div>
+        </div>
+
+        <!-- Flags -->
+        <div class="card">
+          <div class="card-title"><span>5. فلاجز التحكم في التداول</span></div>
+          <div class="form-grid">
+            <label class="checkbox-row"><input type="checkbox" id="fOpen" checked onchange="syncFlagsToModel()" /> السوق مفتوح</label>
+            <label class="checkbox-row"><input type="checkbox" id="fBuy" checked onchange="syncFlagsToModel()" /> السماح بالشراء</label>
+            <label class="checkbox-row"><input type="checkbox" id="fSell" checked onchange="syncFlagsToModel()" /> السماح بالبيع</label>
+            <label class="checkbox-row"><input type="checkbox" id="fLoginReq" onchange="syncFlagsToModel()" /> إلزام تسجيل الدخول</label>
+            <label class="checkbox-row"><input type="checkbox" id="fJitter" onchange="syncFlagsToModel()" /> تذبذب حي تلقائي</label>
+            <div class="field" style="margin:0">
+              <input type="number" step="0.05" id="fJitterPct" value="0.15" title="نسبة التذبذب الحي %" oninput="syncFlagsToModel()" />
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px">
+            <label>رسالة الحالة الظاهرة للمتداول</label>
+            <input type="text" id="fStatusMsg" oninput="syncFlagsToModel()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Preview & Candle Editor Column -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>معاينة الشارت والمؤشر (اضغط على أي شمعة لتعديلها يدوياً)</span>
+            <div class="btn-row">
+              <button class="btn btn-up btn-sm" onclick="nudgeEnd(1.5)">رفع النهاية +1.5%</button>
+              <button class="btn btn-down btn-sm" onclick="nudgeEnd(-1.5)">خفض النهاية -1.5%</button>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <div id="previewTooltip" class="chart-tooltip"></div>
+            <canvas id="previewCanvas"></canvas>
+          </div>
+
+          <!-- Save Bar -->
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn" onclick="saveToGitHub()">حفظ في stock.json على GitHub</button>
+            <button class="btn btn-secondary" onclick="saveLocalPreview()">حفظ معاينة محلية بالمتصفح</button>
+            <button class="btn btn-secondary" onclick="clearLocalPreview()">مسح المعاينة المحلية</button>
+            <button class="btn btn-secondary" onclick="downloadJson()">تنزيل stock.json</button>
+          </div>
+          <div id="saveStatus" class="status-box">جاهز للتعديل.</div>
+        </div>
+
+        <!-- Selected Candle Editor + Candles Table -->
+        <div class="card">
+          <div class="card-title">
+            <span>تعديل شمعة محددة يدوياً (<span id="selectedCandleIdxLabel">اختر شمعة من الشارت أو الجدول</span>)</span>
+            <div class="btn-row">
+              <button class="btn btn-secondary btn-sm" onclick="appendCandle()">+ أضف شمعة</button>
+              <button class="btn btn-secondary btn-sm" onclick="removeLastCandle()">- احذف الأخيرة</button>
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field"><label>الوقت</label><input type="text" id="cTime" class="ltr" /></div>
+            <div class="field"><label>Open</label><input type="number" step="0.01" id="cOpen" class="ltr" /></div>
+            <div class="field"><label>High</label><input type="number" step="0.01" id="cHigh" class="ltr" /></div>
+            <div class="field"><label>Low</label><input type="number" step="0.01" id="cLow" class="ltr" /></div>
+            <div class="field"><label>Close</label><input type="number" step="0.01" id="cClose" class="ltr" /></div>
+            <div class="field"><label>Volume</label><input type="number" step="10" id="cVol" class="ltr" /></div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="applySelectedCandle()">تطبيق التعديل على الشمعة</button>
+
+          <div class="table-scroll" style="margin-top:12px">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>الوقت</th>
+                  <th>Open</th>
+                  <th>High</th>
+                  <th>Low</th>
+                  <th>Close</th>
+                  <th>Volume</th>
+                </tr>
+              </thead>
+              <tbody id="candlesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/github-api.js"></script>
+  <script src="assets/chart.js"></script>
+  <script>
+    StockGitHub.renderNavbar("admin");
+
+    let model = null;
+    let currentSha = null;
+    let selectedIdx = -1;
+
+    const chart = new StockChartRenderer(
+      document.getElementById("previewCanvas"),
+      document.getElementById("previewTooltip"),
+      {
+        onSelectCandle(idx) {
+          selectCandle(idx);
+        }
+      }
+    );
+
+    function loadCfgInputs() {
+      const cfg = StockGitHub.getConfig();
+      document.getElementById("ghOwner").value = cfg.owner;
+      document.getElementById("ghRepo").value = cfg.repo;
+      document.getElementById("ghBranch").value = cfg.branch;
+      document.getElementById("ghToken").value = cfg.token;
+    }
+
+    function persistCfgInputs() {
+      StockGitHub.saveConfig({
+        owner: document.getElementById("ghOwner").value,
+        repo: document.getElementById("ghRepo").value,
+        branch: document.getElementById("ghBranch").value,
+        token: document.getElementById("ghToken").value
+      });
+    }
+
+    function setStatus(msg, type = "") {
+      const el = document.getElementById("saveStatus");
+      el.className = `status-box ${type}`;
+      el.innerText = msg;
+    }
+
+    function updateRatioLabel() {
+      const up = Number(document.getElementById("fUpRatio").value);
+      document.getElementById("ratioLabel").innerText = `${up}% ▲ / ${100 - up}% ▼`;
+    }
+
+    function updateVolLabel() {
+      document.getElementById("volLabel").innerText = `${document.getElementById("fVolatility").value}%`;
+    }
+
+    function recalcTargetFromPct() {
+      const base = Number(document.getElementById("fBasePrice").value) || 0;
+      const pct = Number(document.getElementById("fChangePct").value) || 0;
+      const target = base * (1 + pct / 100);
+      document.getElementById("fTargetPrice").value = target.toFixed(2);
+      document.getElementById("fDirection").value = pct > 0.2 ? "up" : pct < -0.2 ? "down" : "sideways";
+    }
+
+    function recalcPctFromTarget() {
+      const base = Number(document.getElementById("fBasePrice").value) || 1;
+      const target = Number(document.getElementById("fTargetPrice").value) || base;
+      const pct = ((target - base) / base) * 100;
+      document.getElementById("fChangePct").value = pct.toFixed(2);
+      document.getElementById("fDirection").value = pct > 0.2 ? "up" : pct < -0.2 ? "down" : "sideways";
+    }
+
+    function populateFormFromModel() {
+      if (!model) return;
+      document.getElementById("fSymbol").value = model.symbol || "NVDA";
+      document.getElementById("fExchange").value = model.exchange || "NASDAQ";
+      document.getElementById("fName").value = model.name || "";
+      document.getElementById("fTimeframe").value = model.timeframe || "15m";
+      document.getElementById("fCandleCount").value = (model.candles || []).length || 26;
+      document.getElementById("fStartTime").value = model.candles?.[0]?.time || "09:30";
+      document.getElementById("fPeriodLabel").value = model.period_label || "";
+
+      document.getElementById("fBasePrice").value = model.base_price ?? 100;
+      document.getElementById("fChangePct").value = model.change_percent ?? 0;
+      document.getElementById("fTargetPrice").value = model.price ?? 100;
+      document.getElementById("fDirection").value = model.direction || "up";
+      document.getElementById("fUpRatio").value = model.up_ratio ?? 60;
+      document.getElementById("fVolatility").value = model.volatility ?? 1.5;
+      updateRatioLabel();
+      updateVolLabel();
+
+      document.getElementById("fChartType").value = model.chart_type || "candlestick";
+      document.getElementById("fSupport").value = model.levels?.support ?? "";
+      document.getElementById("fResistance").value = model.levels?.resistance ?? "";
+      document.getElementById("fGoalPrice").value = model.levels?.target ?? "";
+
+      document.getElementById("fSmaOn").checked = model.indicators?.sma?.enabled !== false;
+      document.getElementById("fSmaPeriod").value = model.indicators?.sma?.period || 7;
+      document.getElementById("fEmaOn").checked = model.indicators?.ema?.enabled !== false;
+      document.getElementById("fEmaPeriod").value = model.indicators?.ema?.period || 14;
+      document.getElementById("fRsiOn").checked = model.indicators?.rsi?.enabled !== false;
+      document.getElementById("fVolOn").checked = model.indicators?.volume?.enabled !== false;
+
+      const fl = model.flags || {};
+      document.getElementById("fOpen").checked = fl.is_trading_open !== false;
+      document.getElementById("fBuy").checked = fl.allow_buy !== false;
+      document.getElementById("fSell").checked = fl.allow_sell !== false;
+      document.getElementById("fLoginReq").checked = Boolean(fl.require_login_to_trade);
+      document.getElementById("fJitter").checked = Boolean(fl.live_jitter);
+      document.getElementById("fJitterPct").value = fl.jitter_percent ?? 0.15;
+      document.getElementById("fStatusMsg").value = fl.status_message || "";
+
+      refreshPreview();
+    }
+
+    function syncMetaToModel() {
+      if (!model) return;
+      model.symbol = document.getElementById("fSymbol").value.trim().toUpperCase();
+      model.exchange = document.getElementById("fExchange").value.trim().toUpperCase();
+      model.name = document.getElementById("fName").value.trim();
+      model.timeframe = document.getElementById("fTimeframe").value;
+      model.period_label = document.getElementById("fPeriodLabel").value.trim();
+      refreshPreview();
+    }
+
+    function syncIndicatorsToModel() {
+      if (!model) return;
+      model.chart_type = document.getElementById("fChartType").value;
+      model.levels = {
+        support: Number(document.getElementById("fSupport").value) || 0,
+        resistance: Number(document.getElementById("fResistance").value) || 0,
+        target: Number(document.getElementById("fGoalPrice").value) || 0
+      };
+      model.indicators = {
+        sma: { enabled: document.getElementById("fSmaOn").checked, period: Number(document.getElementById("fSmaPeriod").value) || 7, color: "#38bdf8" },
+        ema: { enabled: document.getElementById("fEmaOn").checked, period: Number(document.getElementById("fEmaPeriod").value) || 14, color: "#f59e0b" },
+        rsi: { enabled: document.getElementById("fRsiOn").checked, period: 14, overbought: 70, oversold: 30 },
+        volume: { enabled: document.getElementById("fVolOn").checked }
+      };
+      refreshPreview();
+    }
+
+    function syncFlagsToModel() {
+      if (!model) return;
+      model.flags = {
+        is_trading_open: document.getElementById("fOpen").checked,
+        allow_buy: document.getElementById("fBuy").checked,
+        allow_sell: document.getElementById("fSell").checked,
+        require_login_to_trade: document.getElementById("fLoginReq").checked,
+        live_jitter: document.getElementById("fJitter").checked,
+        jitter_percent: Number(document.getElementById("fJitterPct").value) || 0.15,
+        status_message: document.getElementById("fStatusMsg").value.trim()
+      };
+    }
+
+    function formatStepTime(startStr, idx, timeframe) {
+      const match = /^(\d{1,2}):(\d{2})$/.exec(startStr.trim());
+      let mins = match ? Number(match[1]) * 60 + Number(match[2]) : 9 * 60 + 30;
+      const stepMap = { "1m": 1, "5m": 5, "15m": 15, "1H": 60, "4H": 240, "1D": 1440, "1W": 10080 };
+      const inc = stepMap[timeframe] || 15;
+      if (inc >= 1440) {
+        return `D${idx + 1}`;
+      }
+      mins = (mins + idx * inc) % (24 * 60);
+      const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+      const mm = String(mins % 60).padStart(2, "0");
+      return `${hh}:${mm}`;
+    }
+
+    function generateCandles() {
+      if (!model) return;
+      const base = Math.max(0.01, Number(document.getElementById("fBasePrice").value) || 100);
+      const target = Math.max(0.01, Number(document.getElementById("fTargetPrice").value) || base);
+      const count = Math.max(8, Math.min(80, Number(document.getElementById("fCandleCount").value) || 26));
+      const upRatio = Number(document.getElementById("fUpRatio").value) / 100;
+      const volPct = Number(document.getElementById("fVolatility").value) / 100;
+      const shape = document.getElementById("fShape").value;
+      const tf = document.getElementById("fTimeframe").value;
+      const startStr = document.getElementById("fStartTime").value;
+
+      const candles = [];
+      let prevClose = base;
+      const span = target - base;
+
+      for (let i = 0; i < count; i++) {
+        const t = (i + 1) / count;
+        let curveProgress = t;
+        if (shape === "pump_dump") {
+          curveProgress = t < 0.55 ? (t / 0.55) * 1.45 : 1.45 - ((t - 0.55) / 0.45) * 0.45;
+        } else if (shape === "dip_rebound") {
+          curveProgress = t < 0.4 ? -(t / 0.4) * 0.6 : -0.6 + ((t - 0.4) / 0.6) * 1.6;
+        } else if (shape === "breakout") {
+          curveProgress = t < 0.6 ? Math.sin(t * 14) * 0.08 : Math.pow((t - 0.6) / 0.4, 1.3);
+        } else if (shape === "sideways") {
+          curveProgress = Math.sin(t * Math.PI * 3) * 0.35 + t * 0.2;
+        }
+
+        const guidePrice = base + span * curveProgress;
+        const isBullStep = Math.random() < upRatio;
+        const swing = base * volPct * (0.4 + Math.random() * 0.8);
+        const dirBias = isBullStep ? 0.45 : -0.45;
+        let close = i === count - 1 ? target : guidePrice + swing * dirBias;
+        close = Math.max(0.05, Number(close.toFixed(2)));
+
+        const open = Number(prevClose.toFixed(2));
+        const wickUp = Math.abs(swing * (0.25 + Math.random() * 0.55));
+        const wickDown = Math.abs(swing * (0.25 + Math.random() * 0.55));
+        const high = Number((Math.max(open, close) + wickUp).toFixed(2));
+        const low = Math.max(0.01, Number((Math.min(open, close) - wickDown).toFixed(2)));
+        const volume = Math.round(2500 + Math.abs(close - open) * 900 + Math.random() * 2500);
+
+        candles.push({
+          time: formatStepTime(startStr, i, tf),
+          open,
+          high,
+          low,
+          close,
+          volume
+        });
+        prevClose = close;
+      }
+
+      model.base_price = Number(base.toFixed(2));
+      model.price = Number(target.toFixed(2));
+      model.change_percent = Number((((target - base) / base) * 100).toFixed(2));
+      model.direction = document.getElementById("fDirection").value;
+      model.up_ratio = Math.round(upRatio * 100);
+      model.down_ratio = 100 - model.up_ratio;
+      model.volatility = Number(document.getElementById("fVolatility").value);
+      model.candles = candles;
+
+      const allLows = candles.map(c => c.low);
+      const allHighs = candles.map(c => c.high);
+      document.getElementById("fSupport").value = Math.min(...allLows).toFixed(2);
+      document.getElementById("fResistance").value = Math.max(...allHighs).toFixed(2);
+      document.getElementById("fGoalPrice").value = (target * 1.03).toFixed(2);
+      syncMetaToModel();
+      syncIndicatorsToModel();
+      syncFlagsToModel();
+      selectedIdx = candles.length - 1;
+      selectCandle(selectedIdx);
+      setStatus("تم توليد الشموع والمؤشر! تقدر تعدل أي شمعة يدوياً أو تحفظ على GitHub.", "ok");
+    }
+
+    function applyPreset(sym, name, exch, base, pct) {
+      document.getElementById("fSymbol").value = sym;
+      document.getElementById("fName").value = name;
+      document.getElementById("fExchange").value = exch;
+      document.getElementById("fBasePrice").value = base;
+      document.getElementById("fChangePct").value = pct;
+      document.getElementById("fShape").value = pct >= 0 ? "rally" : "drop";
+      document.getElementById("fUpRatio").value = pct >= 0 ? 68 : 32;
+      document.getElementById("fStatusMsg").value = `السوق الأمريكي مفتوح - سهم ${sym} نشط`;
+      updateRatioLabel();
+      recalcTargetFromPct();
+      generateCandles();
+    }
+
+    function nudgeEnd(pctDelta) {
+      if (!model?.candles?.length) return;
+      const last = model.candles[model.candles.length - 1];
+      const next = Math.max(0.05, Number((last.close * (1 + pctDelta / 100)).toFixed(2)));
+      last.close = next;
+      last.high = Math.max(last.high, next);
+      last.low = Math.min(last.low, next);
+      recalcModelSummaryFromCandles();
+      refreshPreview();
+    }
+
+    function recalcModelSummaryFromCandles() {
+      const candles = model.candles;
+      if (!candles.length) return;
+      const base = candles[0].open;
+      const lastClose = candles[candles.length - 1].close;
+      model.base_price = base;
+      model.price = lastClose;
+      model.change_percent = Number((((lastClose - base) / base) * 100).toFixed(2));
+      model.direction = model.change_percent > 0.2 ? "up" : model.change_percent < -0.2 ? "down" : "sideways";
+      document.getElementById("fBasePrice").value = base;
+      document.getElementById("fTargetPrice").value = lastClose;
+      document.getElementById("fChangePct").value = model.change_percent;
+      document.getElementById("fDirection").value = model.direction;
+    }
+
+    function selectCandle(idx) {
+      if (!model?.candles?.[idx]) return;
+      selectedIdx = idx;
+      const c = model.candles[idx];
+      document.getElementById("selectedCandleIdxLabel").innerText = `#${idx + 1} (${c.time})`;
+      document.getElementById("cTime").value = c.time;
+      document.getElementById("cOpen").value = c.open;
+      document.getElementById("cHigh").value = c.high;
+      document.getElementById("cLow").value = c.low;
+      document.getElementById("cClose").value = c.close;
+      document.getElementById("cVol").value = c.volume;
+      refreshPreview();
+    }
+
+    function applySelectedCandle() {
+      if (selectedIdx < 0 || !model?.candles?.[selectedIdx]) return;
+      const open = Number(document.getElementById("cOpen").value);
+      const close = Number(document.getElementById("cClose").value);
+      let high = Number(document.getElementById("cHigh").value);
+      let low = Number(document.getElementById("cLow").value);
+      high = Math.max(high, open, close);
+      low = Math.min(low, open, close);
+      model.candles[selectedIdx] = {
+        time: document.getElementById("cTime").value.trim(),
+        open,
+        high,
+        low,
+        close,
+        volume: Number(document.getElementById("cVol").value) || 0
+      };
+      recalcModelSummaryFromCandles();
+      refreshPreview();
+      setStatus("تم تحديث الشمعة المحددة.", "ok");
+    }
+
+    function appendCandle() {
+      if (!model?.candles) return;
+      const prev = model.candles[model.candles.length - 1] || { close: 100, volume: 3000 };
+      const open = prev.close;
+      const close = Number((open * 1.005).toFixed(2));
+      model.candles.push({
+        time: formatStepTime(document.getElementById("fStartTime").value, model.candles.length, model.timeframe),
+        open,
+        high: Number((Math.max(open, close) * 1.003).toFixed(2)),
+        low: Number((Math.min(open, close) * 0.997).toFixed(2)),
+        close,
+        volume: 3500
+      });
+      document.getElementById("fCandleCount").value = model.candles.length;
+      recalcModelSummaryFromCandles();
+      selectCandle(model.candles.length - 1);
+    }
+
+    function removeLastCandle() {
+      if (!model?.candles || model.candles.length <= 2) return;
+      model.candles.pop();
+      document.getElementById("fCandleCount").value = model.candles.length;
+      recalcModelSummaryFromCandles();
+      selectCandle(model.candles.length - 1);
+    }
+
+    function refreshPreview() {
+      if (!model) return;
+      chart.setData(model, selectedIdx);
+      const tbody = document.getElementById("candlesTableBody");
+      tbody.innerHTML = (model.candles || [])
+        .map(
+          (c, i) => `<tr class="clickable ${i === selectedIdx ? "selected-row" : ""}" onclick="selectCandle(${i})">
+            <td class="ltr">${i + 1}</td>
+            <td class="ltr">${StockGitHub.escapeHtml(c.time)}</td>
+            <td class="ltr">${c.open.toFixed(2)}</td>
+            <td class="ltr">${c.high.toFixed(2)}</td>
+            <td class="ltr">${c.low.toFixed(2)}</td>
+            <td class="ltr" style="color:${c.close >= c.open ? "var(--up)" : "var(--down)"}">${c.close.toFixed(2)}</td>
+            <td class="ltr">${c.volume}</td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    async function loadFromGitHub() {
+      persistCfgInputs();
+      setStatus("جاري جلب stock.json...");
+      try {
+        const { data, sha, source } = await StockGitHub.readRepoJson("stock.json", { preferApi: true });
+        model = data;
+        currentSha = sha;
+        populateFormFromModel();
+        if (model.candles?.length) selectCandle(model.candles.length - 1);
+        setStatus(`تم تحميل البيانات (${source}).`, "ok");
+      } catch (err) {
+        setStatus(err.message, "err");
+      }
+    }
+
+    async function saveToGitHub() {
+      if (!model) return;
+      persistCfgInputs();
+      syncMetaToModel();
+      syncIndicatorsToModel();
+      syncFlagsToModel();
+      model.updated_at = new Date().toISOString();
+
+      setStatus("جاري رفع التعديلات إلى stock.json على GitHub...");
+      try {
+        const res = await StockGitHub.writeRepoJson(
+          "stock.json",
+          model,
+          `Update ${model.symbol} ($${model.price}, ${model.change_percent}%)`,
+          currentSha
+        );
+        currentSha = res.sha;
+        localStorage.removeItem("local_preview_stock.json");
+        setStatus(`تم الحفظ في stock.json على GitHub بنجاح! السعر الحالي $${model.price}`, "ok");
+      } catch (err) {
+        setStatus(err.message, "err");
+      }
+    }
+
+    function saveLocalPreview() {
+      if (!model) return;
+      syncMetaToModel();
+      syncIndicatorsToModel();
+      syncFlagsToModel();
+      model.updated_at = new Date().toISOString();
+      localStorage.setItem("local_preview_stock.json", JSON.stringify(model));
+      setStatus("تم حفظ المعاينة محلياً في المتصفح! افتح صفحة التداول لمشاهدتها فوراً.", "ok");
+    }
+
+    function clearLocalPreview() {
+      localStorage.removeItem("local_preview_stock.json");
+      setStatus("تم مسح المعاينة المحلية. سيتم استخدام stock.json من GitHub.", "ok");
+    }
+
+    function downloadJson() {
+      if (!model) return;
+      const blob = new Blob([JSON.stringify(model, null, 2) + "\n"], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "stock.json";
+      a.click();
+    }
+
+    loadCfgInputs();
+    loadFromGitHub();
+  </script>
+</body>
+</html>

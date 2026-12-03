@@ -1,0 +1,248 @@
+(function (global) {
+  const DEFAULT_OWNER = "kerolsshafik";
+  const DEFAULT_REPO = "us-stock-simulator";
+  const DEFAULT_BRANCH = "main";
+  const SESSION_KEY = "stockpro_session";
+
+  function detectDefaults() {
+    const host = global.location.hostname || "";
+    const parts = (global.location.pathname || "/").split("/").filter(Boolean);
+    if (host.endsWith(".github.io")) {
+      return {
+        owner: host.split(".")[0] || DEFAULT_OWNER,
+        repo: parts[0] || DEFAULT_REPO,
+        branch: DEFAULT_BRANCH
+      };
+    }
+    return {
+      owner: DEFAULT_OWNER,
+      repo: DEFAULT_REPO,
+      branch: DEFAULT_BRANCH
+    };
+  }
+
+  function getConfig() {
+    const detected = detectDefaults();
+    return {
+      owner: (localStorage.getItem("gh_owner") || detected.owner).trim(),
+      repo: (localStorage.getItem("gh_repo") || detected.repo).trim(),
+      branch: (localStorage.getItem("gh_branch") || detected.branch).trim(),
+      token: (localStorage.getItem("gh_token") || "").trim()
+    };
+  }
+
+  function saveConfig({ owner, repo, branch, token }) {
+    if (owner !== undefined) localStorage.setItem("gh_owner", owner.trim());
+    if (repo !== undefined) localStorage.setItem("gh_repo", repo.trim());
+    if (branch !== undefined) localStorage.setItem("gh_branch", branch.trim() || DEFAULT_BRANCH);
+    if (token !== undefined) localStorage.setItem("gh_token", token.trim());
+  }
+
+  function encodeBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  }
+
+  function decodeBase64Utf8(b64) {
+    const clean = b64.replace(/\s/g, "");
+    const binary = atob(clean);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder().decode(bytes);
+  }
+
+  async function sha256(text) {
+    const data = new TextEncoder().encode(text);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hashBuffer))
+      .map(b => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  async function readRepoJson(filePath, options = {}) {
+    const { preferApi = true, useLocalOverride = false } = options;
+    const cfg = getConfig();
+
+    if (useLocalOverride) {
+      const previewRaw = localStorage.getItem("local_preview_" + filePath);
+      if (previewRaw) {
+        return { data: JSON.parse(previewRaw), sha: null, source: "local-preview" };
+      }
+    }
+
+    if (preferApi && cfg.owner && cfg.repo) {
+      const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${filePath}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`;
+      const headers = { Accept: "application/vnd.github+json" };
+      if (cfg.token) headers.Authorization = `Bearer ${cfg.token}`;
+
+      try {
+        const res = await fetch(url, { headers });
+        if (res.ok) {
+          const payload = await res.json();
+          const data = JSON.parse(decodeBase64Utf8(payload.content));
+          return { data, sha: payload.sha, source: "github-api" };
+        }
+      } catch (_) {
+        // Fallback to local relative file below
+      }
+    }
+
+    const relRes = await fetch(`./${filePath}?t=${Date.now()}`);
+    if (!relRes.ok) {
+      throw new Error(`تعذر قراءة الملف ${filePath} (${relRes.status})`);
+    }
+    const data = await relRes.json();
+    return { data, sha: null, source: "relative-file" };
+  }
+
+  async function writeRepoJson(filePath, dataObj, commitMessage, knownSha = null) {
+    const cfg = getConfig();
+    if (!cfg.owner || !cfg.repo) {
+      throw new Error("يرجى تحديد اسم المستخدم واسم الـ Repository أولاً.");
+    }
+    if (!cfg.token) {
+      throw new Error("يرجى إدخال GitHub Personal Access Token في إعدادات GitHub لحفظ التغييرات على السيرفر.");
+    }
+
+    const endpoint = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${filePath}`;
+    const headers = {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${cfg.token}`,
+      "Content-Type": "application/json"
+    };
+
+    let sha = knownSha;
+    if (!sha) {
+      const checkRes = await fetch(`${endpoint}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`, { headers });
+      if (checkRes.ok) {
+        const existing = await checkRes.json();
+        sha = existing.sha;
+      }
+    }
+
+    const body = {
+      message: commitMessage,
+      content: encodeBase64Utf8(JSON.stringify(dataObj, null, 2) + "\n"),
+      branch: cfg.branch
+    };
+    if (sha) body.sha = sha;
+
+    let res = await fetch(endpoint, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body)
+    });
+
+    // Retry once if SHA changed remotely
+    if (res.status === 409) {
+      const fresh = await fetch(`${endpoint}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`, { headers });
+      if (fresh.ok) {
+        const freshData = await fresh.json();
+        body.sha = freshData.sha;
+        res = await fetch(endpoint, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify(body)
+        });
+      }
+    }
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || `خطأ GitHub (${res.status})`);
+    }
+
+    const result = await res.json();
+    return { data: dataObj, sha: result.content.sha };
+  }
+
+  function getSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setSession(user) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ name: user.name, email: user.email }));
+  }
+
+  function clearSession() {
+    localStorage.removeItem(SESSION_KEY);
+  }
+
+  function renderNavbar(activePage) {
+    const header = document.getElementById("app-navbar");
+    if (!header) return;
+    const session = getSession();
+    const links = [
+      { id: "index", href: "index.html", label: "منصة التداول" },
+      { id: "admin", href: "admin.html", label: "استوديو المؤشر (Admin)" },
+      { id: "profile", href: "profile.html", label: "حسابي وكلمة السر" }
+    ];
+
+    const navHtml = links
+      .map(
+        l =>
+          `<a class="nav-link ${activePage === l.id ? "active" : ""}" href="${l.href}">${l.label}</a>`
+      )
+      .join("");
+
+    const userHtml = session
+      ? `<div class="user-pill">
+           <span>${escapeHtml(session.name)}</span>
+           <a class="nav-link" style="padding:3px 8px;color:#fca5a5" href="#" id="navLogoutBtn">خروج</a>
+         </div>`
+      : `<a class="nav-link ${activePage === "login" ? "active" : ""}" href="login.html">تسجيل الدخول</a>`;
+
+    header.innerHTML = `
+      <div class="topbar-inner">
+        <a class="brand" href="index.html">
+          <span class="brand-badge ltr">US-PRO</span>
+          <span>محاكي البورصة الأمريكية</span>
+        </a>
+        <div class="nav-links">
+          ${navHtml}
+          ${userHtml}
+        </div>
+      </div>`;
+
+    const logoutBtn = document.getElementById("navLogoutBtn");
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", e => {
+        e.preventDefault();
+        clearSession();
+        global.location.href = "login.html";
+      });
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  global.StockGitHub = {
+    getConfig,
+    saveConfig,
+    readRepoJson,
+    writeRepoJson,
+    sha256,
+    getSession,
+    setSession,
+    clearSession,
+    renderNavbar,
+    escapeHtml
+  };
+})(window);

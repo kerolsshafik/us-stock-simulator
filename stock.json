@@ -1,0 +1,80 @@
+{
+  "symbol": "NVDA",
+  "name": "NVIDIA Corporation",
+  "exchange": "NASDAQ",
+  "currency": "USD",
+  "timeframe": "15m",
+  "period_label": "جلسة التداول الأمريكية",
+  "base_price": 134.5,
+  "price": 142.8,
+  "change_percent": 6.17,
+  "direction": "up",
+  "up_ratio": 68,
+  "down_ratio": 32,
+  "volatility": 1.8,
+  "chart_type": "candlestick",
+  "levels": {
+    "support": 133.2,
+    "resistance": 144.5,
+    "target": 148.0
+  },
+  "indicators": {
+    "sma": {
+      "enabled": true,
+      "period": 7,
+      "color": "#38bdf8"
+    },
+    "ema": {
+      "enabled": true,
+      "period": 14,
+      "color": "#f59e0b"
+    },
+    "rsi": {
+      "enabled": true,
+      "period": 14,
+      "overbought": 70,
+      "oversold": 30
+    },
+    "volume": {
+      "enabled": true
+    }
+  },
+  "flags": {
+    "is_trading_open": true,
+    "allow_buy": true,
+    "allow_sell": true,
+    "live_jitter": false,
+    "jitter_percent": 0.15,
+    "require_login_to_trade": false,
+    "status_message": "السوق الأمريكي مفتوح - سهم NVDA نشط"
+  },
+  "updated_at": "2026-12-04T00:45:00Z",
+  "candles": [
+    { "time": "09:30", "open": 134.50, "high": 135.40, "low": 133.90, "close": 135.10, "volume": 4200 },
+    { "time": "09:45", "open": 135.10, "high": 135.95, "low": 134.70, "close": 135.60, "volume": 3850 },
+    { "time": "10:00", "open": 135.60, "high": 135.80, "low": 134.10, "close": 134.40, "volume": 3100 },
+    { "time": "10:15", "open": 134.40, "high": 134.90, "low": 133.40, "close": 133.85, "volume": 3600 },
+    { "time": "10:30", "open": 133.85, "high": 135.20, "low": 133.60, "close": 134.95, "volume": 4100 },
+    { "time": "10:45", "open": 134.95, "high": 136.30, "low": 134.80, "close": 136.05, "volume": 4700 },
+    { "time": "11:00", "open": 136.05, "high": 136.85, "low": 135.65, "close": 136.50, "volume": 3950 },
+    { "time": "11:15", "open": 136.50, "high": 136.70, "low": 135.20, "close": 135.45, "volume": 2900 },
+    { "time": "11:30", "open": 135.45, "high": 136.10, "low": 135.00, "close": 135.90, "volume": 2650 },
+    { "time": "11:45", "open": 135.90, "high": 137.40, "low": 135.75, "close": 137.15, "volume": 4900 },
+    { "time": "12:00", "open": 137.15, "high": 138.20, "low": 136.90, "close": 137.90, "volume": 5100 },
+    { "time": "12:15", "open": 137.90, "high": 138.45, "low": 137.10, "close": 137.35, "volume": 3300 },
+    { "time": "12:30", "open": 137.35, "high": 137.80, "low": 136.40, "close": 136.80, "volume": 3150 },
+    { "time": "12:45", "open": 136.80, "high": 138.10, "low": 136.65, "close": 137.95, "volume": 3700 },
+    { "time": "13:00", "open": 137.95, "high": 139.00, "low": 137.70, "close": 138.75, "volume": 4450 },
+    { "time": "13:15", "open": 138.75, "high": 139.65, "low": 138.40, "close": 139.30, "volume": 4800 },
+    { "time": "13:30", "open": 139.30, "high": 139.50, "low": 138.10, "close": 138.45, "volume": 3400 },
+    { "time": "13:45", "open": 138.45, "high": 139.90, "low": 138.30, "close": 139.70, "volume": 4300 },
+    { "time": "14:00", "open": 139.70, "high": 140.85, "low": 139.50, "close": 140.55, "volume": 5300 },
+    { "time": "14:15", "open": 140.55, "high": 141.40, "low": 140.15, "close": 141.10, "volume": 5600 },
+    { "time": "14:30", "open": 141.10, "high": 141.35, "low": 139.80, "close": 140.20, "volume": 4050 },
+    { "time": "14:45", "open": 140.20, "high": 141.60, "low": 140.00, "close": 141.45, "volume": 4650 },
+    { "time": "15:00", "open": 141.45, "high": 142.30, "low": 141.10, "close": 141.95, "volume": 5400 },
+    { "time": "15:15", "open": 141.95, "high": 142.65, "low": 141.50, "close": 142.15, "volume": 5800 },
+    { "time": "15:30", "open": 142.15, "high": 143.10, "low": 141.75, "close": 142.45, "volume": 6100 },
+    { "time": "15:45", "open": 142.45, "high": 143.40, "low": 142.10, "close": 142.80, "volume": 6700 }
+  ]
+}

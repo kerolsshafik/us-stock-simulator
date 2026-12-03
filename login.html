@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل الدخول - محاكي البورصة الأمريكية</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header id="app-navbar" class="topbar"></header>
+
+  <main class="container-narrow">
+    <div class="card">
+      <div class="card-title">
+        <span>تسجيل الدخول للحساب</span>
+        <span class="badge badge-neutral">SHA-256 Auth</span>
+      </div>
+
+      <form onsubmit="handleLogin(event)">
+        <div class="field">
+          <label>البريد الإلكتروني</label>
+          <input type="email" id="email" class="ltr" required placeholder="name@example.com" />
+        </div>
+
+        <div class="field">
+          <label>كلمة السر</label>
+          <input type="password" id="password" class="ltr" required placeholder="••••••••" />
+        </div>
+
+        <button type="submit" class="btn btn-full">دخول</button>
+      </form>
+
+      <div id="status" class="status-box">أدخل البريد الإلكتروني وكلمة السر المسجلة في ملف users.json.</div>
+    </div>
+
+    <div class="card">
+      <details class="gh-settings">
+        <summary>إعدادات مصدر ملف users.json (GitHub)</summary>
+        <div style="margin-top:10px">
+          <div class="field"><label>Owner</label><input type="text" id="ghOwner" class="ltr" /></div>
+          <div class="field"><label>Repository</label><input type="text" id="ghRepo" class="ltr" /></div>
+          <div class="field"><label>Branch</label><input type="text" id="ghBranch" class="ltr" /></div>
+          <button class="btn btn-secondary btn-sm btn-full" onclick="saveCfg()">حفظ الإعدادات</button>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <script src="assets/github-api.js"></script>
+  <script>
+    StockGitHub.renderNavbar("login");
+
+    function loadCfg() {
+      const cfg = StockGitHub.getConfig();
+      document.getElementById("ghOwner").value = cfg.owner;
+      document.getElementById("ghRepo").value = cfg.repo;
+      document.getElementById("ghBranch").value = cfg.branch;
+    }
+
+    function saveCfg() {
+      StockGitHub.saveConfig({
+        owner: document.getElementById("ghOwner").value,
+        repo: document.getElementById("ghRepo").value,
+        branch: document.getElementById("ghBranch").value
+      });
+      setStatus("تم حفظ إعدادات GitHub.", "ok");
+    }
+
+    function setStatus(msg, type = "") {
+      const el = document.getElementById("status");
+      el.className = `status-box ${type}`;
+      el.innerText = msg;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+
+      setStatus("جاري التحقق من البيانات...");
+      try {
+        const { data: users } = await StockGitHub.readRepoJson("users.json", {
+          preferApi: true,
+          useLocalOverride: true
+        });
+        const inputHash = await StockGitHub.sha256(password);
+        const matched = (users || []).find(
+          u => String(u.email).toLowerCase() === email && u.password_hash === inputHash
+        );
+
+        if (!matched) {
+          setStatus("البريد الإلكتروني أو كلمة السر غير صحيحة.", "err");
+          return;
+        }
+
+        StockGitHub.setSession(matched);
+        setStatus("تم تسجيل الدخول بنجاح! جاري التحويل...", "ok");
+        setTimeout(() => {
+          window.location.href = "profile.html";
+        }, 450);
+      } catch (err) {
+        setStatus(err.message, "err");
+      }
+    }
+
+    loadCfg();
+  </script>
+</body>
+</html>
