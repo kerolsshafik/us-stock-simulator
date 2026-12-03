@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منصة التداول - محاكي البورصة الأمريكية</title>
+  <title>منصة التداول - البورصة الأمريكية</title>
   <link rel="stylesheet" href="assets/styles.css" />
 </head>
 <body>
@@ -36,7 +36,7 @@
               <button class="btn btn-sm" onclick="refreshStock()">تحديث من JSON الآن</button>
               <button id="clearPreviewBtn" class="btn btn-secondary btn-sm" style="display:none" onclick="clearLocalPreview()">العودة لملف GitHub</button>
               <label class="checkbox-row" style="padding:0 6px">
-                <input type="checkbox" id="autoRefreshChk" />
+                <input type="checkbox" id="autoRefreshChk" checked />
                 <span>تحديث تلقائي (كل 15 ثانية)</span>
               </label>
             </div>
@@ -254,7 +254,8 @@
       document.getElementById("stockExchange").innerText = stock.exchange || "US";
       document.getElementById("stockTimeframe").innerText = `${stock.timeframe || "15m"}`;
       document.getElementById("stockName").innerText = `${stock.name || ""} — ${stock.period_label || ""}`;
-      document.getElementById("dataSourceBadge").innerText = `Source: ${source}`;
+      const nowStr = new Date().toLocaleTimeString("en-GB", { hour12: false });
+      document.getElementById("dataSourceBadge").innerText = `Source: ${source} (${nowStr})`;
       document.getElementById("clearPreviewBtn").style.display = source === "local-preview" ? "inline-flex" : "none";
 
       const flags = stock.flags || {};
@@ -419,14 +420,19 @@
       statusEl.innerText = `تم ${type === "buy" ? "شراء" : "بيع"} ${qty} سهم ${latest.symbol} بسعر $${execPrice.toFixed(2)} (الإجمالي $${total.toFixed(2)}).`;
     }
 
-    document.getElementById("tradeQty").addEventListener("input", updateOrderEstimate);
-    document.getElementById("autoRefreshChk").addEventListener("change", e => {
+    function syncAutoRefresh() {
       if (autoTimer) clearInterval(autoTimer);
-      autoTimer = e.target.checked ? setInterval(refreshStock, 15000) : null;
-    });
+      autoTimer = document.getElementById("autoRefreshChk").checked
+        ? setInterval(refreshStock, 15000)
+        : null;
+    }
+
+    document.getElementById("tradeQty").addEventListener("input", updateOrderEstimate);
+    document.getElementById("autoRefreshChk").addEventListener("change", syncAutoRefresh);
 
     loadCfgInputs();
     refreshStock();
+    syncAutoRefresh();
   </script>
 </body>
 </html>

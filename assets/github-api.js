@@ -207,7 +207,7 @@
       <div class="topbar-inner">
         <a class="brand" href="index.html">
           <span class="brand-badge ltr">US-PRO</span>
-          <span>محاكي البورصة الأمريكية</span>
+          <span>منصة البورصة الأمريكية</span>
         </a>
         <div class="nav-links">
           ${navHtml}

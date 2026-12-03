@@ -1,9 +1,9 @@
-# US Stock Simulator & JSON Indicator Studio
+# US Stock Trading Platform & JSON Indicator Studio
 
-منصة محاكاة تداول أسهم أمريكية تعمل مباشرة على **GitHub Pages** وتخزن بيانات السهم والمؤشر في `stock.json` وبيانات المستخدمين المشفرة (`SHA-256`) في `users.json`.
+منصة تداول أسهم أمريكية تعمل مباشرة على **GitHub Pages** وتخزن بيانات السهم والمؤشر في `stock.json` وبيانات المستخدمين المشفرة (`SHA-256`) في `users.json`.
 
 ## الصفحات
-- `index.html` — شاشة التداول التجريبية (تقرأ `stock.json` مع كل عملية شراء/بيع).
+- `index.html` — شاشة التداول (تقرأ `stock.json` تلقائياً كل 15 ثانية ومع كل عملية شراء/بيع).
 - `admin.html` — استوديو تشكيل المؤشر والشموع (تعديل السعر، نسبة الصعود والهبوط، الفترة الزمنية، شكل الموجة، المؤشرات الفنية `SMA / EMA / RSI / Volume`، والفلاجز، والحفظ في `stock.json`).
 - `login.html` — تسجيل الدخول من `users.json`.
 - `profile.html` — تعديل الاسم والبريد الإلكتروني وكلمة السر وتخزينها مشفرة في `users.json`.
