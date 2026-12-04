@@ -343,6 +343,34 @@
     }
   }
 
+  const EMAILJS_CONFIG = {
+    serviceId: "service_hlwfrcc",
+    templateId: "template_f0q1o9y",
+    publicKey: "p09yCRvpb1XLmQ1uU"
+  };
+
+  async function sendEmail({ toEmail, toName, message, newPassword = "" }) {
+    const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        service_id: EMAILJS_CONFIG.serviceId,
+        template_id: EMAILJS_CONFIG.templateId,
+        user_id: EMAILJS_CONFIG.publicKey,
+        template_params: {
+          to_email: toEmail,
+          to_name: toName || toEmail,
+          email: toEmail,
+          name: toName || toEmail,
+          new_password: newPassword,
+          password: newPassword,
+          message
+        }
+      })
+    });
+    return { ok: res.ok, status: res.status };
+  }
+
   function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -364,6 +392,7 @@
     clearSession,
     requireAuth,
     renderNavbar,
+    sendEmail,
     escapeHtml
   };
 })(window);

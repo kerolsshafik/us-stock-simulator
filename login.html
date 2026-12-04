@@ -17,7 +17,7 @@
         <p style="margin:4px 0 0;font-size:13px;color:var(--muted)">أدخل البريد الإلكتروني وكلمة السر للمتابعة</p>
       </div>
 
-      <form onsubmit="handleLogin(event)">
+      <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="field">
           <label>البريد الإلكتروني</label>
           <input type="email" id="email" class="ltr" required placeholder="name@example.com" />
@@ -34,15 +34,23 @@
         <button type="submit" class="btn btn-full" style="margin-top:6px">دخول</button>
       </form>
 
-      <div id="status" class="status-box">جاهز لتسجيل الدخول.</div>
-    </div>
+      <div style="text-align:center;margin-top:12px">
+        <button type="button" class="chip-btn" onclick="toggleResetBox()">نسيت كلمة السر؟ استعادة عبر الإيميل</button>
+      </div>
 
-    <div style="text-align:center;margin-top:12px">
-      <button class="btn btn-secondary btn-sm" onclick="resetLocalUsers()">استعادة بيانات الدخول الافتراضية</button>
+      <div id="resetBox" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+        <div class="field">
+          <label>أدخل بريدك الإلكتروني المسجل لاستلام كلمة سر جديدة</label>
+          <input type="email" id="resetEmail" class="ltr" placeholder="name@example.com" />
+        </div>
+        <button type="button" id="resetBtn" class="btn btn-secondary btn-full" onclick="handleResetPassword()">إرسال كلمة سر جديدة على الإيميل</button>
+      </div>
+
+      <div id="status" class="status-box">جاهز لتسجيل الدخول.</div>
     </div>
   </main>
 
-  <script src="assets/github-api.js?v=5"></script>
+  <script src="assets/github-api.js?v=6"></script>
   <script>
     StockGitHub.renderNavbar("login");
 
@@ -60,15 +68,75 @@
       el.type = el.type === "password" ? "text" : "password";
     }
 
+    function toggleResetBox() {
+      const box = document.getElementById("resetBox");
+      const open = box.style.display === "none";
+      box.style.display = open ? "block" : "none";
+      if (open) {
+        const typedEmail = document.getElementById("email").value.trim();
+        if (typedEmail) document.getElementById("resetEmail").value = typedEmail;
+      }
+    }
+
     function setStatus(msg, type = "") {
       const el = document.getElementById("status");
       el.className = `status-box ${type}`;
       el.innerText = msg;
     }
 
-    function resetLocalUsers() {
-      localStorage.removeItem("local_preview_users.json");
-      setStatus("تمت استعادة بيانات الدخول الافتراضية.", "ok");
+    async function handleResetPassword() {
+      const email = document.getElementById("resetEmail").value.trim().toLowerCase();
+      if (!email) {
+        setStatus("أدخل البريد الإلكتروني أولاً.", "err");
+        return;
+      }
+
+      const btn = document.getElementById("resetBtn");
+      btn.disabled = true;
+      setStatus("جاري إنشاء كلمة سر جديدة وإرسالها لبريدك الإلكتروني...");
+
+      try {
+        const { data: users } = await StockGitHub.readRepoJson("users.json", {
+          preferApi: true,
+          useLocalOverride: true
+        });
+        const list = Array.isArray(users) ? [...users] : [];
+        const idx = list.findIndex(u => String(u.email).toLowerCase() === email);
+
+        if (idx === -1) {
+          setStatus("هذا البريد الإلكتروني غير مسجل لدينا.", "err");
+          btn.disabled = false;
+          return;
+        }
+
+        const randomCode = Math.floor(1000 + Math.random() * 9000);
+        const newPassword = `Stock@${randomCode}`;
+        const newHash = await StockGitHub.sha256(newPassword);
+
+        const mailRes = await StockGitHub.sendEmail({
+          toEmail: list[idx].email,
+          toName: list[idx].name,
+          newPassword,
+          message: `مرحباً ${list[idx].name}، تم استعادة كلمة السر لحسابك. كلمة السر الجديدة هي: ${newPassword}`
+        });
+
+        if (!mailRes.ok) {
+          setStatus(`تعذر إرسال البريد الإلكتروني (${mailRes.status}). حاول مرة أخرى.`, "err");
+          btn.disabled = false;
+          return;
+        }
+
+        list[idx] = { ...list[idx], password_hash: newHash };
+        localStorage.setItem("local_preview_users.json", JSON.stringify(list));
+
+        document.getElementById("email").value = list[idx].email;
+        document.getElementById("resetBox").style.display = "none";
+        setStatus("تم إرسال كلمة السر الجديدة إلى بريدك الإلكتروني بنجاح! راجع صندوق الوارد وسجل الدخول بها.", "ok");
+      } catch (err) {
+        setStatus(err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function handleLogin(e) {
