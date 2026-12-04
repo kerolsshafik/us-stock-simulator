@@ -1,8 +1,8 @@
 [
   {
-    "name": "Kerols Trader",
-    "email": "trader@stockpro.app",
-    "password_hash": "7947000ed962799c56e4c55db99c848b5df935046f50caf55ec1ce954d3470be",
+    "name": "Kero Admin",
+    "email": "kero@kero.app",
+    "password_hash": "2dae0cfe5f5c7ec7a3aec66c18a6037a53d7985a78a6ae0252a21123fcf7c0ff",
     "role": "admin",
     "permissions": ["trade", "admin", "profile"],
     "auth_token": "tok_admin_9f4a2c8e1b"
