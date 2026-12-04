@@ -13,40 +13,10 @@
     <div class="grid-studio">
       <!-- Left Controls Column -->
       <div>
-        <!-- Optional GitHub Settings -->
-        <div class="card">
-          <details class="gh-settings">
-            <summary>مزامنة متقدمة مع GitHub (اختياري)</summary>
-            <div style="margin-top:10px">
-              <div class="form-grid">
-                <div class="field">
-                  <label>Owner</label>
-                  <input type="text" id="ghOwner" class="ltr" />
-                </div>
-                <div class="field">
-                  <label>Repository</label>
-                  <input type="text" id="ghRepo" class="ltr" />
-                </div>
-              </div>
-              <div class="form-grid">
-                <div class="field">
-                  <label>Branch</label>
-                  <input type="text" id="ghBranch" class="ltr" value="main" />
-                </div>
-                <div class="field">
-                  <label>Token (اختياري للحفظ على GitHub)</label>
-                  <input type="password" id="ghToken" class="ltr" placeholder="github_pat_..." />
-                </div>
-              </div>
-              <button class="btn btn-secondary btn-sm btn-full" onclick="loadFromGitHub()">إعادة جلب stock.json من GitHub</button>
-            </div>
-          </details>
-        </div>
-
         <!-- Stock Identity & Presets -->
         <div class="card">
           <div class="card-title">
-            <span>2. السهم الأمريكي والفترة الزمنية</span>
+            <span>1. السهم الأمريكي والفترة الزمنية</span>
             <span class="badge badge-neutral">أمثلة جاهزة</span>
           </div>
           <div class="btn-row" style="margin-bottom:12px">
@@ -306,23 +276,6 @@
         }
       }
     );
-
-    function loadCfgInputs() {
-      const cfg = StockGitHub.getConfig();
-      document.getElementById("ghOwner").value = cfg.owner;
-      document.getElementById("ghRepo").value = cfg.repo;
-      document.getElementById("ghBranch").value = cfg.branch;
-      document.getElementById("ghToken").value = cfg.token;
-    }
-
-    function persistCfgInputs() {
-      StockGitHub.saveConfig({
-        owner: document.getElementById("ghOwner").value,
-        repo: document.getElementById("ghRepo").value,
-        branch: document.getElementById("ghBranch").value,
-        token: document.getElementById("ghToken").value
-      });
-    }
 
     function setStatus(msg, type = "") {
       const el = document.getElementById("saveStatus");
@@ -648,7 +601,6 @@
     }
 
     async function loadFromGitHub() {
-      persistCfgInputs();
       setStatus("جاري جلب stock.json...");
       try {
         const { data, sha, source } = await StockGitHub.readRepoJson("stock.json", { preferApi: true });
@@ -664,7 +616,6 @@
 
     async function saveSmart() {
       if (!model) return;
-      persistCfgInputs();
       syncMetaToModel();
       syncIndicatorsToModel();
       syncFlagsToModel();
@@ -708,7 +659,6 @@
       a.click();
     }
 
-    loadCfgInputs();
     loadFromGitHub();
   </script>
 </body>
