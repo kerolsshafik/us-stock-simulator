@@ -42,9 +42,18 @@
     </div>
   </main>
 
-  <script src="assets/github-api.js?v=4"></script>
+  <script src="assets/github-api.js?v=5"></script>
   <script>
     StockGitHub.renderNavbar("login");
+
+    const reason = new URLSearchParams(window.location.search).get("reason");
+    if (reason === "ip") {
+      document.getElementById("status").className = "status-box err";
+      document.getElementById("status").innerText = "تم تغيير عنوان الشبكة (IP) — يرجى تسجيل الدخول مرة أخرى.";
+    } else if (reason === "device") {
+      document.getElementById("status").className = "status-box err";
+      document.getElementById("status").innerText = "تم فتح الحساب من جهاز مختلف — يرجى تسجيل الدخول.";
+    }
 
     function togglePass() {
       const el = document.getElementById("password");
@@ -83,7 +92,11 @@
           return;
         }
 
-        StockGitHub.setSession(matched);
+        const [boundIp, deviceHash] = await Promise.all([
+          StockGitHub.getClientIp(),
+          StockGitHub.getDeviceFingerprint()
+        ]);
+        StockGitHub.setSession(matched, boundIp, deviceHash);
         setStatus("تم تسجيل الدخول بنجاح! جاري التحويل...", "ok");
         setTimeout(() => {
           window.location.href = "index.html";

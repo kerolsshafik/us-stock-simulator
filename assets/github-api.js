@@ -162,6 +162,30 @@
     return { data: dataObj, sha: result.content.sha };
   }
 
+  async function getClientIp() {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 2500);
+      const res = await fetch("https://api.ipify.org?format=json", { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data && data.ip ? String(data.ip) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function getDeviceFingerprint() {
+    const raw = [
+      navigator.userAgent || "",
+      navigator.language || "",
+      `${screen.width}x${screen.height}`,
+      Intl.DateTimeFormat().resolvedOptions().timeZone || ""
+    ].join("|");
+    return sha256(raw);
+  }
+
   function getSession() {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
@@ -171,7 +195,7 @@
     }
   }
 
-  function setSession(user) {
+  function setSession(user, boundIp = null, deviceHash = "") {
     localStorage.setItem(
       SESSION_KEY,
       JSON.stringify({
@@ -179,7 +203,9 @@
         email: user.email,
         role: user.role || "trader",
         permissions: Array.isArray(user.permissions) ? user.permissions : ["trade", "profile"],
-        auth_token: user.auth_token || ""
+        auth_token: user.auth_token || "",
+        bound_ip: boundIp,
+        device_hash: deviceHash
       })
     );
   }
@@ -196,6 +222,22 @@
     }
 
     try {
+      const currentDevice = await getDeviceFingerprint();
+      if (session.device_hash && session.device_hash !== currentDevice) {
+        clearSession();
+        global.location.href = "login.html?reason=device";
+        return null;
+      }
+
+      if (session.bound_ip) {
+        const currentIp = await getClientIp();
+        if (currentIp && currentIp !== session.bound_ip) {
+          clearSession();
+          global.location.href = "login.html?reason=ip";
+          return null;
+        }
+      }
+
       const { data: users } = await readRepoJson("users.json", {
         preferApi: true,
         useLocalOverride: true
@@ -213,7 +255,7 @@
         return null;
       }
 
-      setSession(matched);
+      setSession(matched, session.bound_ip || null, session.device_hash || currentDevice);
       const perms = Array.isArray(matched.permissions) ? matched.permissions : [];
       if (requiredPermission && !perms.includes(requiredPermission)) {
         const mainEl = document.querySelector("main");
@@ -302,6 +344,8 @@
     readRepoJson,
     writeRepoJson,
     sha256,
+    getClientIp,
+    getDeviceFingerprint,
     getSession,
     setSession,
     clearSession,
