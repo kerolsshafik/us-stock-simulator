@@ -71,12 +71,9 @@
     </div>
   </main>
 
-  <script src="assets/github-api.js?v=3"></script>
+  <script src="assets/github-api.js?v=4"></script>
   <script>
-    const session = StockGitHub.getSession();
-    if (!session) {
-      window.location.href = "login.html";
-    }
+    let session = StockGitHub.getSession();
     StockGitHub.renderNavbar("profile");
 
     let allUsers = [];
@@ -174,6 +171,7 @@
       }
 
       allUsers[userIdx] = {
+        ...allUsers[userIdx],
         name: newName,
         email: newEmail,
         password_hash: newPass
@@ -202,8 +200,14 @@
       window.location.href = "login.html";
     }
 
-    loadSavedTokens();
-    loadUser();
+    (async function init() {
+      const user = await StockGitHub.requireAuth("profile");
+      if (!user) return;
+      session = StockGitHub.getSession();
+      StockGitHub.renderNavbar("profile");
+      loadSavedTokens();
+      loadUser();
+    })();
   </script>
 </body>
 </html>

@@ -172,22 +172,85 @@
   }
 
   function setSession(user) {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ name: user.name, email: user.email }));
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        name: user.name,
+        email: user.email,
+        role: user.role || "trader",
+        permissions: Array.isArray(user.permissions) ? user.permissions : ["trade", "profile"],
+        auth_token: user.auth_token || ""
+      })
+    );
   }
 
   function clearSession() {
     localStorage.removeItem(SESSION_KEY);
   }
 
+  async function requireAuth(requiredPermission = null) {
+    const session = getSession();
+    if (!session || !session.email || !session.auth_token) {
+      global.location.href = "login.html";
+      return null;
+    }
+
+    try {
+      const { data: users } = await readRepoJson("users.json", {
+        preferApi: true,
+        useLocalOverride: true
+      });
+      const matched = (users || []).find(
+        u =>
+          String(u.email).toLowerCase() === String(session.email).toLowerCase() &&
+          u.auth_token &&
+          u.auth_token === session.auth_token
+      );
+
+      if (!matched) {
+        clearSession();
+        global.location.href = "login.html";
+        return null;
+      }
+
+      setSession(matched);
+      const perms = Array.isArray(matched.permissions) ? matched.permissions : [];
+      if (requiredPermission && !perms.includes(requiredPermission)) {
+        const mainEl = document.querySelector("main");
+        if (mainEl) {
+          mainEl.innerHTML = `
+            <div class="container-narrow">
+              <div class="card" style="text-align:center">
+                <h2 style="margin:0 0 8px;color:var(--down)">غير مصرح لك بالوصول</h2>
+                <p style="color:var(--muted);font-size:14px;margin-bottom:16px">
+                  حسابك الحالي (${escapeHtml(matched.role || "trader")}) لا يملك صلاحية فتح هذه الصفحة.
+                </p>
+                <a class="btn" href="index.html">العودة إلى منصة التداول</a>
+              </div>
+            </div>`;
+        }
+        return null;
+      }
+      return matched;
+    } catch (_) {
+      clearSession();
+      global.location.href = "login.html";
+      return null;
+    }
+  }
+
   function renderNavbar(activePage) {
     const header = document.getElementById("app-navbar");
     if (!header) return;
     const session = getSession();
-    const links = [
-      { id: "index", href: "index.html", label: "منصة التداول" },
-      { id: "admin", href: "admin.html", label: "استوديو المؤشر (Admin)" },
-      { id: "profile", href: "profile.html", label: "حسابي وكلمة السر" }
-    ];
+    const perms = Array.isArray(session?.permissions) ? session.permissions : [];
+    const links = session
+      ? [
+          { id: "index", href: "index.html", label: "منصة التداول", show: perms.includes("trade") },
+          { id: "admin", href: "admin.html", label: "استوديو المؤشر (Admin)", show: perms.includes("admin") },
+          { id: "profile", href: "profile.html", label: "حسابي وكلمة السر", show: perms.includes("profile") }
+        ].filter(l => l.show)
+      : [];
 
     const navHtml = links
       .map(
@@ -242,6 +305,7 @@
     getSession,
     setSession,
     clearSession,
+    requireAuth,
     renderNavbar,
     escapeHtml
   };

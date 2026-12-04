@@ -257,7 +257,7 @@
     </div>
   </main>
 
-  <script src="assets/github-api.js?v=3"></script>
+  <script src="assets/github-api.js?v=4"></script>
   <script src="assets/chart.js?v=3"></script>
   <script>
     StockGitHub.renderNavbar("admin");
@@ -629,7 +629,12 @@
       setStatus("تمت استعادة البيانات الافتراضية بنجاح.", "ok");
     }
 
-    loadFromGitHub();
+    (async function init() {
+      const user = await StockGitHub.requireAuth("admin");
+      if (!user) return;
+      StockGitHub.renderNavbar("admin");
+      loadFromGitHub();
+    })();
   </script>
 </body>
 </html>

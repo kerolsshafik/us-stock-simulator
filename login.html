@@ -42,7 +42,7 @@
     </div>
   </main>
 
-  <script src="assets/github-api.js?v=3"></script>
+  <script src="assets/github-api.js?v=4"></script>
   <script>
     StockGitHub.renderNavbar("login");
 
@@ -86,7 +86,7 @@
         StockGitHub.setSession(matched);
         setStatus("تم تسجيل الدخول بنجاح! جاري التحويل...", "ok");
         setTimeout(() => {
-          window.location.href = "profile.html";
+          window.location.href = "index.html";
         }, 400);
       } catch (err) {
         setStatus(err.message, "err");

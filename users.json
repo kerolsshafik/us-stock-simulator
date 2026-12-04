@@ -2,6 +2,17 @@
   {
     "name": "Kerols Trader",
     "email": "trader@stockpro.app",
-    "password_hash": "7947000ed962799c56e4c55db99c848b5df935046f50caf55ec1ce954d3470be"
+    "password_hash": "7947000ed962799c56e4c55db99c848b5df935046f50caf55ec1ce954d3470be",
+    "role": "admin",
+    "permissions": ["trade", "admin", "profile"],
+    "auth_token": "tok_admin_9f4a2c8e1b"
+  },
+  {
+    "name": "Demo Trader",
+    "email": "user@stockpro.app",
+    "password_hash": "95df7fe5706b96727da97861f6d57379b08d64d569bef26a2edc8a078ae9ac86",
+    "role": "trader",
+    "permissions": ["trade", "profile"],
+    "auth_token": "tok_trader_4d7e1a9c3f"
   }
 ]
