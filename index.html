@@ -31,14 +31,9 @@
             </div>
           </div>
 
-          <div class="btn-row" style="margin-bottom:14px;align-items:center;justify-content:space-between">
+          <div class="btn-row" style="margin-bottom:12px;align-items:center;justify-content:space-between">
             <div class="btn-row" style="align-items:center">
-              <button class="btn btn-sm" onclick="refreshStock()">تحديث الآن</button>
               <button id="clearPreviewBtn" class="btn btn-secondary btn-sm" style="display:none" onclick="clearLocalPreview()">العودة لملف GitHub</button>
-              <label class="checkbox-row" style="padding:0 6px">
-                <input type="checkbox" id="autoRefreshChk" checked />
-                <span>تحديث تلقائي (كل 15 ثانية)</span>
-              </label>
             </div>
             <div id="dataSourceBadge" class="badge badge-neutral ltr">Source: --</div>
           </div>
@@ -403,18 +398,10 @@
       statusEl.innerText = `تم ${type === "buy" ? "شراء" : "بيع"} ${qty} سهم ${latest.symbol} بسعر $${execPrice.toFixed(2)} (الإجمالي $${total.toFixed(2)}).`;
     }
 
-    function syncAutoRefresh() {
-      if (autoTimer) clearInterval(autoTimer);
-      autoTimer = document.getElementById("autoRefreshChk").checked
-        ? setInterval(refreshStock, 15000)
-        : null;
-    }
-
     document.getElementById("tradeQty").addEventListener("input", updateOrderEstimate);
-    document.getElementById("autoRefreshChk").addEventListener("change", syncAutoRefresh);
 
     refreshStock();
-    syncAutoRefresh();
+    autoTimer = setInterval(refreshStock, 15000);
   </script>
 </body>
 </html>
