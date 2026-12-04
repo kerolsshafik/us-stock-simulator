@@ -4,16 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>تسجيل الدخول - منصة البورصة الأمريكية</title>
-  <link rel="stylesheet" href="assets/styles.css?v=2" />
+  <link rel="stylesheet" href="assets/styles.css?v=3" />
 </head>
 <body>
   <header id="app-navbar" class="topbar"></header>
 
   <main class="container-narrow">
     <div class="card">
-      <div class="card-title">
-        <span>تسجيل الدخول للحساب</span>
-        <span class="badge badge-neutral">SHA-256 Auth</span>
+      <div style="text-align:center;margin-bottom:18px">
+        <div class="avatar-circle" style="margin:0 auto 10px">US</div>
+        <h2 style="margin:0;font-size:20px">تسجيل الدخول للحساب</h2>
+        <p style="margin:4px 0 0;font-size:13px;color:var(--muted)">أدخل البريد الإلكتروني وكلمة السر للمتابعة</p>
       </div>
 
       <form onsubmit="handleLogin(event)">
@@ -24,52 +25,41 @@
 
         <div class="field">
           <label>كلمة السر</label>
-          <input type="password" id="password" class="ltr" required placeholder="••••••••" />
+          <div class="input-wrap">
+            <input type="password" id="password" class="ltr" required placeholder="••••••••" />
+            <button type="button" class="input-action" onclick="togglePass()">إظهار</button>
+          </div>
         </div>
 
-        <button type="submit" class="btn btn-full">دخول</button>
+        <button type="submit" class="btn btn-full" style="margin-top:6px">دخول</button>
       </form>
 
-      <div id="status" class="status-box">أدخل البريد الإلكتروني وكلمة السر المسجلة في ملف users.json.</div>
+      <div id="status" class="status-box">جاهز لتسجيل الدخول.</div>
     </div>
 
-    <div class="card">
-      <details class="gh-settings">
-        <summary>إعدادات مصدر ملف users.json (GitHub)</summary>
-        <div style="margin-top:10px">
-          <div class="field"><label>Owner</label><input type="text" id="ghOwner" class="ltr" /></div>
-          <div class="field"><label>Repository</label><input type="text" id="ghRepo" class="ltr" /></div>
-          <div class="field"><label>Branch</label><input type="text" id="ghBranch" class="ltr" /></div>
-          <button class="btn btn-secondary btn-sm btn-full" onclick="saveCfg()">حفظ الإعدادات</button>
-        </div>
-      </details>
+    <div style="text-align:center;margin-top:12px">
+      <button class="btn btn-secondary btn-sm" onclick="resetLocalUsers()">استعادة بيانات الدخول الافتراضية</button>
     </div>
   </main>
 
-  <script src="assets/github-api.js?v=2"></script>
+  <script src="assets/github-api.js?v=3"></script>
   <script>
     StockGitHub.renderNavbar("login");
 
-    function loadCfg() {
-      const cfg = StockGitHub.getConfig();
-      document.getElementById("ghOwner").value = cfg.owner;
-      document.getElementById("ghRepo").value = cfg.repo;
-      document.getElementById("ghBranch").value = cfg.branch;
-    }
-
-    function saveCfg() {
-      StockGitHub.saveConfig({
-        owner: document.getElementById("ghOwner").value,
-        repo: document.getElementById("ghRepo").value,
-        branch: document.getElementById("ghBranch").value
-      });
-      setStatus("تم حفظ إعدادات GitHub.", "ok");
+    function togglePass() {
+      const el = document.getElementById("password");
+      el.type = el.type === "password" ? "text" : "password";
     }
 
     function setStatus(msg, type = "") {
       const el = document.getElementById("status");
       el.className = `status-box ${type}`;
       el.innerText = msg;
+    }
+
+    function resetLocalUsers() {
+      localStorage.removeItem("local_preview_users.json");
+      setStatus("تمت استعادة الحساب الافتراضي من users.json.", "ok");
     }
 
     async function handleLogin(e) {
@@ -97,13 +87,11 @@
         setStatus("تم تسجيل الدخول بنجاح! جاري التحويل...", "ok");
         setTimeout(() => {
           window.location.href = "profile.html";
-        }, 450);
+        }, 400);
       } catch (err) {
         setStatus(err.message, "err");
       }
     }
-
-    loadCfg();
   </script>
 </body>
 </html>

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>استوديو المؤشر ولوحة التحكم - stock.json</title>
-  <link rel="stylesheet" href="assets/styles.css?v=2" />
+  <link rel="stylesheet" href="assets/styles.css?v=3" />
 </head>
 <body>
   <header id="app-navbar" class="topbar"></header>
@@ -13,36 +13,32 @@
     <div class="grid-studio">
       <!-- Left Controls Column -->
       <div>
-        <!-- GitHub Settings -->
+        <!-- Optional GitHub Settings -->
         <div class="card">
-          <details class="gh-settings" open>
-            <summary>1. اتصال GitHub وحفظ الملف</summary>
+          <details class="gh-settings">
+            <summary>مزامنة متقدمة مع GitHub (اختياري)</summary>
             <div style="margin-top:10px">
               <div class="form-grid">
                 <div class="field">
                   <label>Owner</label>
-                  <input type="text" id="ghOwner" />
+                  <input type="text" id="ghOwner" class="ltr" />
                 </div>
                 <div class="field">
                   <label>Repository</label>
-                  <input type="text" id="ghRepo" />
+                  <input type="text" id="ghRepo" class="ltr" />
                 </div>
               </div>
               <div class="form-grid">
                 <div class="field">
                   <label>Branch</label>
-                  <input type="text" id="ghBranch" value="main" />
+                  <input type="text" id="ghBranch" class="ltr" value="main" />
                 </div>
                 <div class="field">
-                  <label>Token (للحفظ المباشر على GitHub)</label>
-                  <input type="password" id="ghToken" placeholder="ghp_ / github_pat_" />
+                  <label>Token (اختياري للحفظ على GitHub)</label>
+                  <input type="password" id="ghToken" class="ltr" placeholder="github_pat_..." />
                 </div>
               </div>
-              <div style="font-size:11px;color:var(--muted);margin-bottom:10px">
-                الـ Token بيتحفظ في متصفحك فقط.
-                <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:#60a5fa">إنشاء Fine-grained Token بصلاحية Contents: Read & Write</a>
-              </div>
-              <button class="btn btn-secondary btn-full" onclick="loadFromGitHub()">جلب stock.json الحالي من GitHub</button>
+              <button class="btn btn-secondary btn-sm btn-full" onclick="loadFromGitHub()">إعادة جلب stock.json من GitHub</button>
             </div>
           </details>
         </div>
@@ -227,7 +223,7 @@
       </div>
 
       <!-- Right Preview & Candle Editor Column -->
-      <div>
+      <div class="sticky-col">
         <div class="card">
           <div class="card-title">
             <span>معاينة الشارت والمؤشر (اضغط على أي شمعة لتعديلها يدوياً)</span>
@@ -244,10 +240,9 @@
 
           <!-- Save Bar -->
           <div class="btn-row" style="margin-top:14px">
-            <button class="btn" onclick="saveToGitHub()">حفظ في stock.json على GitHub</button>
-            <button class="btn btn-secondary" onclick="saveLocalPreview()">حفظ معاينة محلية بالمتصفح</button>
-            <button class="btn btn-secondary" onclick="clearLocalPreview()">مسح المعاينة المحلية</button>
+            <button class="btn" onclick="saveSmart()">حفظ وتطبيق التعديلات</button>
             <button class="btn btn-secondary" onclick="downloadJson()">تنزيل stock.json</button>
+            <button class="btn btn-secondary" onclick="clearLocalPreview()">مسح التعديلات المحلية</button>
           </div>
           <div id="saveStatus" class="status-box">جاهز للتعديل.</div>
         </div>
@@ -293,8 +288,8 @@
     </div>
   </main>
 
-  <script src="assets/github-api.js?v=2"></script>
-  <script src="assets/chart.js?v=2"></script>
+  <script src="assets/github-api.js?v=3"></script>
+  <script src="assets/chart.js?v=3"></script>
   <script>
     StockGitHub.renderNavbar("admin");
 
@@ -667,7 +662,7 @@
       }
     }
 
-    async function saveToGitHub() {
+    async function saveSmart() {
       if (!model) return;
       persistCfgInputs();
       syncMetaToModel();
@@ -675,7 +670,15 @@
       syncFlagsToModel();
       model.updated_at = new Date().toISOString();
 
-      setStatus("جاري رفع التعديلات إلى stock.json على GitHub...");
+      localStorage.setItem("local_preview_stock.json", JSON.stringify(model));
+      const token = StockGitHub.getConfig().token;
+
+      if (!token) {
+        setStatus(`تم حفظ وتطبيق تعديلات ${model.symbol} ($${model.price}) بنجاح! افتح منصة التداول لمشاهدتها فوراً.`, "ok");
+        return;
+      }
+
+      setStatus("جاري الحفظ والمزامنة مع stock.json على GitHub...");
       try {
         const res = await StockGitHub.writeRepoJson(
           "stock.json",
@@ -685,20 +688,10 @@
         );
         currentSha = res.sha;
         localStorage.removeItem("local_preview_stock.json");
-        setStatus(`تم الحفظ في stock.json على GitHub بنجاح! السعر الحالي $${model.price}`, "ok");
+        setStatus(`تم الحفظ والمزامنة في stock.json على GitHub بنجاح! السعر الحالي $${model.price}`, "ok");
       } catch (err) {
-        setStatus(err.message, "err");
+        setStatus(`تم الحفظ محلياً في متصفحك بنجاح، لكن تعذرت المزامنة مع GitHub: ${err.message}`, "ok");
       }
-    }
-
-    function saveLocalPreview() {
-      if (!model) return;
-      syncMetaToModel();
-      syncIndicatorsToModel();
-      syncFlagsToModel();
-      model.updated_at = new Date().toISOString();
-      localStorage.setItem("local_preview_stock.json", JSON.stringify(model));
-      setStatus("تم حفظ المعاينة محلياً في المتصفح! افتح صفحة التداول لمشاهدتها فوراً.", "ok");
     }
 
     function clearLocalPreview() {

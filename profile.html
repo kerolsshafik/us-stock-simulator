@@ -4,16 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>حساب المستخدم وتغيير كلمة السر</title>
-  <link rel="stylesheet" href="assets/styles.css?v=2" />
+  <link rel="stylesheet" href="assets/styles.css?v=3" />
 </head>
 <body>
   <header id="app-navbar" class="topbar"></header>
 
   <main class="container-narrow">
     <div class="card">
-      <div class="card-title">
-        <span>إعدادات الحساب (users.json)</span>
-        <span class="badge badge-up">مسجل دخول</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div id="avatarCircle" class="avatar-circle">K</div>
+          <div>
+            <div id="headerName" style="font-weight:800;font-size:16px">--</div>
+            <div id="headerEmail" class="ltr" style="font-size:12px;color:var(--muted)">--</div>
+          </div>
+        </div>
+        <span class="badge badge-up"><span class="pulse-dot"></span><span>متصل</span></span>
       </div>
 
       <div class="field">
@@ -37,25 +43,33 @@
         </div>
       </div>
 
-      <div class="field">
-        <label>GitHub Token (مطلوب للحفظ في users.json على GitHub)</label>
-        <input type="password" id="ghToken" class="ltr" placeholder="ghp_ / github_pat_" />
-      </div>
-
-      <div class="btn-row">
-        <button class="btn" style="flex:1" onclick="saveProfile()">حفظ في users.json على GitHub</button>
-        <button class="btn btn-down" onclick="logout()">خروج</button>
+      <div class="btn-row" style="margin-top:6px">
+        <button class="btn" style="flex:1" onclick="saveProfile()">حفظ التعديلات</button>
+        <button class="btn btn-down" onclick="logout()">تسجيل خروج</button>
       </div>
 
       <div id="status" class="status-box">جاري تحميل بيانات الحساب...</div>
     </div>
 
-    <!-- Optional EmailJS Notification Hook -->
+    <!-- Optional Advanced Options -->
     <div class="card">
       <details class="gh-settings">
+        <summary>خيارات متقدمة (تصدير الملف أو المزامنة مع GitHub - اختياري)</summary>
+        <div style="margin-top:12px">
+          <div class="field">
+            <label>GitHub Token (اختياري — فقط لو عاوز تحفظ على سيرفر GitHub)</label>
+            <input type="password" id="ghToken" class="ltr" placeholder="github_pat_..." />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary btn-sm" onclick="downloadUsersJson()">تنزيل users.json</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="gh-settings" style="margin-top:12px">
         <summary>إشعار البريد عند تغيير كلمة السر (EmailJS - اختياري)</summary>
         <div style="margin-top:10px;font-size:12px;color:var(--muted)">
-          لو عندك حساب مجاني على EmailJS وعاوز يبعت إشعار إيميل أول ما تغير كلمة السر، حط الإعدادات هنا (اختياري):
+          لو عندك حساب مجاني على EmailJS وعاوز يبعت إشعار إيميل أول ما تغير كلمة السر، حط الإعدادات هنا:
         </div>
         <div class="form-grid" style="margin-top:8px">
           <div class="field"><label>Service ID</label><input type="text" id="ejService" class="ltr" /></div>
@@ -70,7 +84,7 @@
     </div>
   </main>
 
-  <script src="assets/github-api.js?v=2"></script>
+  <script src="assets/github-api.js?v=3"></script>
   <script>
     const session = StockGitHub.getSession();
     if (!session) {
@@ -86,6 +100,12 @@
       const el = document.getElementById("status");
       el.className = `status-box ${type}`;
       el.innerText = msg;
+    }
+
+    function updateHeaderCard(name, email) {
+      document.getElementById("headerName").innerText = name || "--";
+      document.getElementById("headerEmail").innerText = email || "--";
+      document.getElementById("avatarCircle").innerText = (name || "U").trim().charAt(0).toUpperCase();
     }
 
     function loadSavedTokens() {
@@ -113,8 +133,10 @@
           setStatus("لم يتم العثور على الحساب في users.json.", "err");
           return;
         }
-        document.getElementById("uName").value = allUsers[userIdx].name || "";
-        document.getElementById("uEmail").value = allUsers[userIdx].email || "";
+        const u = allUsers[userIdx];
+        document.getElementById("uName").value = u.name || "";
+        document.getElementById("uEmail").value = u.email || "";
+        updateHeaderCard(u.name, u.email);
         setStatus(`تم تحميل بيانات الحساب (${source}).`, "ok");
       } catch (err) {
         setStatus(err.message, "err");
@@ -177,29 +199,48 @@
           : allUsers[userIdx].password_hash
       };
 
-      setStatus("جاري حفظ التعديلات في users.json على GitHub...");
-      try {
-        const res = await StockGitHub.writeRepoJson(
-          "users.json",
-          allUsers,
-          `Update user profile (${newEmail})`,
-          currentSha
-        );
-        currentSha = res.sha;
-        StockGitHub.setSession(allUsers[userIdx]);
-        StockGitHub.renderNavbar("profile");
-        document.getElementById("uNewPass").value = "";
-        document.getElementById("uConfirmPass").value = "";
+      // Save locally first so changes work immediately without requiring a GitHub Token
+      localStorage.setItem("local_preview_users.json", JSON.stringify(allUsers));
+      StockGitHub.setSession(allUsers[userIdx]);
+      StockGitHub.renderNavbar("profile");
+      updateHeaderCard(newName, newEmail);
+      document.getElementById("uNewPass").value = "";
+      document.getElementById("uConfirmPass").value = "";
 
-        let msg = "تم حفظ الاسم والإيميل وكلمة السر المشفرة في users.json على GitHub!";
-        if (newPass) {
-          const emailed = await maybeSendEmailNotice(newEmail, newName).catch(() => false);
-          if (emailed) msg += " (وتم إرسال إشعار بالبريد الإلكتروني)";
+      let msg = "تم حفظ الاسم والإيميل وكلمة السر المشفرة بنجاح!";
+
+      if (token) {
+        setStatus("جاري المزامنة مع users.json على GitHub...");
+        try {
+          const res = await StockGitHub.writeRepoJson(
+            "users.json",
+            allUsers,
+            `Update user profile (${newEmail})`,
+            currentSha
+          );
+          currentSha = res.sha;
+          localStorage.removeItem("local_preview_users.json");
+          msg = "تم حفظ التعديلات ومزامنتها في users.json على GitHub بنجاح!";
+        } catch (err) {
+          setStatus(`تم الحفظ في متصفحك بنجاح، لكن تعذرت المزامنة مع GitHub: ${err.message}`, "ok");
+          return;
         }
-        setStatus(msg, "ok");
-      } catch (err) {
-        setStatus(err.message, "err");
       }
+
+      if (newPass) {
+        const emailed = await maybeSendEmailNotice(newEmail, newName).catch(() => false);
+        if (emailed) msg += " (وتم إرسال إشعار بالبريد الإلكتروني)";
+      }
+      setStatus(msg, "ok");
+    }
+
+    function downloadUsersJson() {
+      if (!allUsers.length) return;
+      const blob = new Blob([JSON.stringify(allUsers, null, 2) + "\n"], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "users.json";
+      a.click();
     }
 
     function logout() {

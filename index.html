@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>منصة التداول - البورصة الأمريكية</title>
-  <link rel="stylesheet" href="assets/styles.css?v=2" />
+  <link rel="stylesheet" href="assets/styles.css?v=3" />
 </head>
 <body>
   <header id="app-navbar" class="topbar"></header>
@@ -17,23 +17,23 @@
           <div class="ticker-header">
             <div>
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <span id="stockSymbol" class="ltr" style="font-size:24px;font-weight:800">--</span>
+                <span id="stockSymbol" class="ltr" style="font-size:26px;font-weight:800">--</span>
                 <span id="stockExchange" class="badge badge-neutral ltr">--</span>
                 <span id="stockTimeframe" class="badge badge-neutral ltr">--</span>
-                <span id="marketBadge" class="badge badge-neutral">--</span>
+                <span id="marketBadge" class="badge badge-neutral"><span class="pulse-dot"></span><span>--</span></span>
               </div>
               <div id="stockName" style="color:var(--muted);font-size:14px;margin-top:4px">جاري تحميل بيانات السهم...</div>
             </div>
 
             <div style="text-align:left">
               <div id="stockPrice" class="ticker-price ltr">$0.00</div>
-              <div id="stockChange" class="ltr" style="font-size:14px;font-weight:700">--</div>
+              <div id="stockChange" class="ltr" style="font-size:14px;font-weight:700;margin-top:3px">--</div>
             </div>
           </div>
 
-          <div class="btn-row" style="margin-bottom:12px;align-items:center;justify-content:space-between">
-            <div class="btn-row">
-              <button class="btn btn-sm" onclick="refreshStock()">تحديث من JSON الآن</button>
+          <div class="btn-row" style="margin-bottom:14px;align-items:center;justify-content:space-between">
+            <div class="btn-row" style="align-items:center">
+              <button class="btn btn-sm" onclick="refreshStock()">تحديث الآن</button>
               <button id="clearPreviewBtn" class="btn btn-secondary btn-sm" style="display:none" onclick="clearLocalPreview()">العودة لملف GitHub</button>
               <label class="checkbox-row" style="padding:0 6px">
                 <input type="checkbox" id="autoRefreshChk" checked />
@@ -80,21 +80,28 @@
       </div>
 
       <!-- Trading Execution & Portfolio Column -->
-      <div>
+      <div class="sticky-col">
         <div class="card">
           <div class="card-title">
-            <span>تنفيذ عملية تداول</span>
-            <span class="badge badge-neutral">يقرأ أحدث JSON</span>
+            <span>تنفيذ صفقة</span>
+            <span class="badge badge-neutral">قراءة فورية للبيانات</span>
           </div>
 
           <div class="field">
             <label>عدد الأسهم (الكمية)</label>
-            <input type="number" id="tradeQty" min="1" step="1" value="5" />
+            <input type="number" id="tradeQty" class="ltr" min="1" step="1" value="5" />
+            <div class="btn-row" style="margin-top:8px">
+              <button type="button" class="chip-btn ltr" onclick="setQty(1)">1</button>
+              <button type="button" class="chip-btn ltr" onclick="setQty(5)">5</button>
+              <button type="button" class="chip-btn ltr" onclick="setQty(10)">10</button>
+              <button type="button" class="chip-btn ltr" onclick="setQty(25)">25</button>
+              <button type="button" class="chip-btn" onclick="setMaxBuyQty()">أقصى شراء</button>
+            </div>
           </div>
 
-          <div class="metric-box" style="margin-bottom:12px">
-            <div class="metric-label">القيمة التقديرية للصفقة</div>
-            <div id="orderEstValue" class="metric-val ltr">$0.00</div>
+          <div class="metric-box" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+            <span class="metric-label">القيمة التقديرية للصفقة</span>
+            <span id="orderEstValue" class="metric-val ltr" style="margin:0">$0.00</span>
           </div>
 
           <div class="form-grid">
@@ -102,12 +109,12 @@
             <button id="sellBtn" class="btn btn-down" onclick="executeTrade('sell')">بيع (Sell)</button>
           </div>
 
-          <div id="tradeStatus" class="status-box">كل عملية شراء أو بيع بتفتح ملف stock.json أولاً وتقرأ أحدث سعر وفلاجز.</div>
+          <div id="tradeStatus" class="status-box">كل عملية شراء أو بيع تقرأ أحدث سعر وحالة السوق قبل التنفيذ.</div>
         </div>
 
         <div class="card">
           <div class="card-title">
-            <span>محفظتك التجريبية</span>
+            <span>ملخص المحفظة</span>
             <button class="btn btn-secondary btn-sm" onclick="resetPortfolio()">إعادة ضبط</button>
           </div>
 
@@ -121,7 +128,7 @@
               <div id="pShares" class="metric-val ltr">0</div>
             </div>
             <div class="metric-box">
-              <div class="metric-label">متوسط سعر الشراء</div>
+              <div class="metric-label">متوسط الشراء</div>
               <div id="pAvg" class="metric-val ltr">$0.00</div>
             </div>
             <div class="metric-box">
@@ -137,33 +144,12 @@
             </div>
           </div>
         </div>
-
-        <div class="card">
-          <details class="gh-settings">
-            <summary>إعدادات مصدر البيانات (GitHub)</summary>
-            <div style="margin-top:10px">
-              <div class="field">
-                <label>Owner</label>
-                <input type="text" id="cfgOwner" />
-              </div>
-              <div class="field">
-                <label>Repository</label>
-                <input type="text" id="cfgRepo" />
-              </div>
-              <div class="field">
-                <label>Branch</label>
-                <input type="text" id="cfgBranch" />
-              </div>
-              <button class="btn btn-secondary btn-sm btn-full" onclick="saveGitHubCfg()">حفظ وإعادة التحميل</button>
-            </div>
-          </details>
-        </div>
       </div>
     </div>
   </main>
 
-  <script src="assets/github-api.js?v=2"></script>
-  <script src="assets/chart.js?v=2"></script>
+  <script src="assets/github-api.js?v=3"></script>
+  <script src="assets/chart.js?v=3"></script>
   <script>
     StockGitHub.renderNavbar("index");
 
@@ -178,20 +164,15 @@
       document.getElementById("chartTooltip")
     );
 
-    function loadCfgInputs() {
-      const cfg = StockGitHub.getConfig();
-      document.getElementById("cfgOwner").value = cfg.owner;
-      document.getElementById("cfgRepo").value = cfg.repo;
-      document.getElementById("cfgBranch").value = cfg.branch;
+    function setQty(n) {
+      document.getElementById("tradeQty").value = n;
+      updateOrderEstimate();
     }
 
-    function saveGitHubCfg() {
-      StockGitHub.saveConfig({
-        owner: document.getElementById("cfgOwner").value,
-        repo: document.getElementById("cfgRepo").value,
-        branch: document.getElementById("cfgBranch").value
-      });
-      refreshStock();
+    function setMaxBuyQty() {
+      const p = getPortfolio();
+      const max = displayPrice > 0 ? Math.floor(p.cash / displayPrice) : 1;
+      setQty(Math.max(1, max));
     }
 
     function getPortfolio() {
@@ -207,8 +188,7 @@
     }
 
     function resetPortfolio() {
-      const p = { cash: 10000, shares: 0, avgCost: 0, logs: [] };
-      savePortfolio(p);
+      savePortfolio({ cash: 10000, shares: 0, avgCost: 0, logs: [] });
       renderPortfolio();
     }
 
@@ -219,8 +199,9 @@
       document.getElementById("pAvg").innerText = `$${p.avgCost.toFixed(2)}`;
 
       const pnl = p.shares > 0 ? (displayPrice - p.avgCost) * p.shares : 0;
+      const pnlPct = p.shares > 0 && p.avgCost > 0 ? ((displayPrice - p.avgCost) / p.avgCost) * 100 : 0;
       const pnlEl = document.getElementById("pPnl");
-      pnlEl.innerText = `${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)}`;
+      pnlEl.innerText = `${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)} (${pnl >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)`;
       pnlEl.style.color = pnl > 0 ? "var(--up)" : pnl < 0 ? "var(--down)" : "var(--text)";
 
       const logEl = document.getElementById("tradeLog");
@@ -230,11 +211,13 @@
         logEl.innerHTML = p.logs
           .slice(0, 12)
           .map(
-            item => `<div style="padding:5px 0;border-bottom:1px solid var(--border)">
-              <strong style="color:${item.type === "buy" ? "var(--up)" : "var(--down)"}">${item.type === "buy" ? "شراء" : "بيع"}</strong>
-              ${item.qty} × <span class="ltr">${StockGitHub.escapeHtml(item.symbol)}</span>
-              بسعر <span class="ltr">$${item.price.toFixed(2)}</span>
-              <span style="float:left;color:var(--muted)" class="ltr">${item.time}</span>
+            item => `<div style="padding:6px 4px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <span>
+                <strong style="color:${item.type === "buy" ? "var(--up)" : "var(--down)"}">${item.type === "buy" ? "شراء" : "بيع"}</strong>
+                ${item.qty} × <span class="ltr">${StockGitHub.escapeHtml(item.symbol)}</span>
+                @ <span class="ltr">$${item.price.toFixed(2)}</span>
+              </span>
+              <span style="color:var(--muted)" class="ltr">${item.time}</span>
             </div>`
           )
           .join("");
@@ -261,7 +244,7 @@
       const flags = stock.flags || {};
       const isOpen = flags.is_trading_open !== false;
       const badge = document.getElementById("marketBadge");
-      badge.innerText = isOpen ? "السوق مفتوح" : "السوق مغلق";
+      badge.innerHTML = `<span class="pulse-dot"></span><span>${isOpen ? "السوق مفتوح" : "السوق مغلق"}</span>`;
       badge.className = `badge ${isOpen ? "badge-up" : "badge-down"}`;
 
       document.getElementById("buyBtn").disabled = !isOpen || flags.allow_buy === false;
@@ -348,7 +331,7 @@
     async function executeTrade(type) {
       const statusEl = document.getElementById("tradeStatus");
       statusEl.className = "status-box";
-      statusEl.innerText = "جاري قراءة أحدث بيانات من stock.json قبل التنفيذ...";
+      statusEl.innerText = "جاري قراءة أحدث سعر وحالة السوق...";
 
       const latest = await refreshStock();
       if (!latest) {
@@ -365,7 +348,7 @@
       }
       if (flags.is_trading_open === false) {
         statusEl.className = "status-box err";
-        statusEl.innerText = "تم رفض العملية: السوق مغلق في ملف stock.json.";
+        statusEl.innerText = "تم رفض العملية: السوق مغلق حالياً.";
         return;
       }
       if (type === "buy" && flags.allow_buy === false) {
@@ -430,7 +413,6 @@
     document.getElementById("tradeQty").addEventListener("input", updateOrderEstimate);
     document.getElementById("autoRefreshChk").addEventListener("change", syncAutoRefresh);
 
-    loadCfgInputs();
     refreshStock();
     syncAutoRefresh();
   </script>
