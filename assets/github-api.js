@@ -76,7 +76,8 @@
       }
     }
 
-    if (preferApi && cfg.owner && cfg.repo) {
+    const cooldownUntil = Number(localStorage.getItem("gh_api_cooldown_until") || 0);
+    if (preferApi && cfg.owner && cfg.repo && Date.now() > cooldownUntil) {
       const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${filePath}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`;
       const headers = { Accept: "application/vnd.github+json" };
       if (cfg.token) headers.Authorization = `Bearer ${cfg.token}`;
@@ -86,19 +87,31 @@
         if (res.ok) {
           const payload = await res.json();
           const data = JSON.parse(decodeBase64Utf8(payload.content));
+          localStorage.setItem("local_cache_" + filePath, JSON.stringify(data));
           return { data, sha: payload.sha, source: "github-api" };
+        }
+        if (res.status === 403 || res.status === 429) {
+          localStorage.setItem("gh_api_cooldown_until", String(Date.now() + 10 * 60 * 1000));
         }
       } catch (_) {
         // Fallback to local relative file below
       }
     }
 
-    const relRes = await fetch(`./${filePath}?t=${Date.now()}`);
-    if (!relRes.ok) {
-      throw new Error(`تعذر قراءة الملف ${filePath} (${relRes.status})`);
+    try {
+      const relRes = await fetch(`./${filePath}?t=${Date.now()}`);
+      if (relRes.ok) {
+        const data = await relRes.json();
+        localStorage.setItem("local_cache_" + filePath, JSON.stringify(data));
+        return { data, sha: null, source: "relative-file" };
+      }
+    } catch (_) {}
+
+    const cachedRaw = localStorage.getItem("local_cache_" + filePath);
+    if (cachedRaw) {
+      return { data: JSON.parse(cachedRaw), sha: null, source: "local-cache" };
     }
-    const data = await relRes.json();
-    return { data, sha: null, source: "relative-file" };
+    throw new Error(`تعذر قراءة الملف ${filePath}`);
   }
 
   async function writeRepoJson(filePath, dataObj, commitMessage, knownSha = null) {
