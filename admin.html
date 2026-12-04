@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>استوديو المؤشر ولوحة التحكم - stock.json</title>
+  <title>استوديو المؤشر ولوحة التحكم</title>
   <link rel="stylesheet" href="assets/styles.css?v=3" />
 </head>
 <body>
@@ -211,8 +211,7 @@
           <!-- Save Bar -->
           <div class="btn-row" style="margin-top:14px">
             <button class="btn" onclick="saveSmart()">حفظ وتطبيق التعديلات</button>
-            <button class="btn btn-secondary" onclick="downloadJson()">تنزيل stock.json</button>
-            <button class="btn btn-secondary" onclick="clearLocalPreview()">مسح التعديلات المحلية</button>
+            <button class="btn btn-secondary" onclick="clearLocalPreview()">استعادة البيانات الافتراضية</button>
           </div>
           <div id="saveStatus" class="status-box">جاهز للتعديل.</div>
         </div>
@@ -477,7 +476,7 @@
       syncFlagsToModel();
       selectedIdx = candles.length - 1;
       selectCandle(selectedIdx);
-      setStatus("تم توليد الشموع والمؤشر! تقدر تعدل أي شمعة يدوياً أو تحفظ على GitHub.", "ok");
+      setStatus("تم توليد الشموع والمؤشر! تقدر تعدل أي شمعة يدوياً أو تضغط حفظ وتطبيق.", "ok");
     }
 
     function applyPreset(sym, name, exch, base, pct) {
@@ -601,14 +600,14 @@
     }
 
     async function loadFromGitHub() {
-      setStatus("جاري جلب stock.json...");
+      setStatus("جاري تحميل بيانات السهم...");
       try {
-        const { data, sha, source } = await StockGitHub.readRepoJson("stock.json", { preferApi: true });
+        const { data, sha } = await StockGitHub.readRepoJson("stock.json", { preferApi: true });
         model = data;
         currentSha = sha;
         populateFormFromModel();
         if (model.candles?.length) selectCandle(model.candles.length - 1);
-        setStatus(`تم تحميل البيانات (${source}).`, "ok");
+        setStatus("تم تحميل البيانات بنجاح.", "ok");
       } catch (err) {
         setStatus(err.message, "err");
       }
@@ -622,41 +621,12 @@
       model.updated_at = new Date().toISOString();
 
       localStorage.setItem("local_preview_stock.json", JSON.stringify(model));
-      const token = StockGitHub.getConfig().token;
-
-      if (!token) {
-        setStatus(`تم حفظ وتطبيق تعديلات ${model.symbol} ($${model.price}) بنجاح! افتح منصة التداول لمشاهدتها فوراً.`, "ok");
-        return;
-      }
-
-      setStatus("جاري الحفظ والمزامنة مع stock.json على GitHub...");
-      try {
-        const res = await StockGitHub.writeRepoJson(
-          "stock.json",
-          model,
-          `Update ${model.symbol} ($${model.price}, ${model.change_percent}%)`,
-          currentSha
-        );
-        currentSha = res.sha;
-        localStorage.removeItem("local_preview_stock.json");
-        setStatus(`تم الحفظ والمزامنة في stock.json على GitHub بنجاح! السعر الحالي $${model.price}`, "ok");
-      } catch (err) {
-        setStatus(`تم الحفظ محلياً في متصفحك بنجاح، لكن تعذرت المزامنة مع GitHub: ${err.message}`, "ok");
-      }
+      setStatus(`تم حفظ وتطبيق تعديلات ${model.symbol} ($${model.price}) بنجاح!`, "ok");
     }
 
     function clearLocalPreview() {
       localStorage.removeItem("local_preview_stock.json");
-      setStatus("تم مسح المعاينة المحلية. سيتم استخدام stock.json من GitHub.", "ok");
-    }
-
-    function downloadJson() {
-      if (!model) return;
-      const blob = new Blob([JSON.stringify(model, null, 2) + "\n"], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "stock.json";
-      a.click();
+      setStatus("تمت استعادة البيانات الافتراضية بنجاح.", "ok");
     }
 
     loadFromGitHub();

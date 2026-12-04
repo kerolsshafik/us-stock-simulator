@@ -33,9 +33,9 @@
 
           <div class="btn-row" style="margin-bottom:12px;align-items:center;justify-content:space-between">
             <div class="btn-row" style="align-items:center">
-              <button id="clearPreviewBtn" class="btn btn-secondary btn-sm" style="display:none" onclick="clearLocalPreview()">العودة لملف GitHub</button>
+              <button id="clearPreviewBtn" class="btn btn-secondary btn-sm" style="display:none" onclick="clearLocalPreview()">استعادة البيانات الأصلية</button>
             </div>
-            <div id="dataSourceBadge" class="badge badge-neutral ltr">Source: --</div>
+            <div id="dataSourceBadge" class="badge badge-neutral ltr">آخر تحديث: --</div>
           </div>
 
           <div class="chart-wrap">
@@ -233,7 +233,7 @@
       document.getElementById("stockTimeframe").innerText = `${stock.timeframe || "15m"}`;
       document.getElementById("stockName").innerText = `${stock.name || ""} — ${stock.period_label || ""}`;
       const nowStr = new Date().toLocaleTimeString("en-GB", { hour12: false });
-      document.getElementById("dataSourceBadge").innerText = `Source: ${source} (${nowStr})`;
+      document.getElementById("dataSourceBadge").innerText = `آخر تحديث: ${nowStr}`;
       document.getElementById("clearPreviewBtn").style.display = source === "local-preview" ? "inline-flex" : "none";
 
       const flags = stock.flags || {};
@@ -331,7 +331,7 @@
       const latest = await refreshStock();
       if (!latest) {
         statusEl.className = "status-box err";
-        statusEl.innerText = "فشل قراءة stock.json.";
+        statusEl.innerText = "تعذر تحميل بيانات السهم.";
         return;
       }
 

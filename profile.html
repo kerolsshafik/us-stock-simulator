@@ -51,23 +51,10 @@
       <div id="status" class="status-box">جاري تحميل بيانات الحساب...</div>
     </div>
 
-    <!-- Optional Advanced Options -->
+    <!-- Optional EmailJS Notification Hook -->
     <div class="card">
       <details class="gh-settings">
-        <summary>خيارات متقدمة (تصدير الملف أو المزامنة مع GitHub - اختياري)</summary>
-        <div style="margin-top:12px">
-          <div class="field">
-            <label>GitHub Token (اختياري — فقط لو عاوز تحفظ على سيرفر GitHub)</label>
-            <input type="password" id="ghToken" class="ltr" placeholder="github_pat_..." />
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-secondary btn-sm" onclick="downloadUsersJson()">تنزيل users.json</button>
-          </div>
-        </div>
-      </details>
-
-      <details class="gh-settings" style="margin-top:12px">
-        <summary>إشعار البريد عند تغيير كلمة السر (EmailJS - اختياري)</summary>
+        <summary>إشعار البريد عند تغيير كلمة السر (اختياري)</summary>
         <div style="margin-top:10px;font-size:12px;color:var(--muted)">
           لو عندك حساب مجاني على EmailJS وعاوز يبعت إشعار إيميل أول ما تغير كلمة السر، حط الإعدادات هنا:
         </div>
@@ -109,8 +96,6 @@
     }
 
     function loadSavedTokens() {
-      const cfg = StockGitHub.getConfig();
-      document.getElementById("ghToken").value = cfg.token;
       ["ejService", "ejTemplate", "ejKey"].forEach(id => {
         const val = localStorage.getItem("stockpro_" + id);
         if (val) document.getElementById(id).value = val;
@@ -130,14 +115,14 @@
           u => String(u.email).toLowerCase() === String(session.email).toLowerCase()
         );
         if (userIdx === -1) {
-          setStatus("لم يتم العثور على الحساب في users.json.", "err");
+          setStatus("لم يتم العثور على بيانات الحساب.", "err");
           return;
         }
         const u = allUsers[userIdx];
         document.getElementById("uName").value = u.name || "";
         document.getElementById("uEmail").value = u.email || "";
         updateHeaderCard(u.name, u.email);
-        setStatus(`تم تحميل بيانات الحساب (${source}).`, "ok");
+        setStatus("تم تحميل بيانات الحساب.", "ok");
       } catch (err) {
         setStatus(err.message, "err");
       }
@@ -180,7 +165,6 @@
       const newEmail = document.getElementById("uEmail").value.trim();
       const newPass = document.getElementById("uNewPass").value;
       const confirmPass = document.getElementById("uConfirmPass").value;
-      const token = document.getElementById("ghToken").value.trim();
 
       if (!newName || !newEmail) {
         return setStatus("الاسم والبريد الإلكتروني مطلوبان.", "err");
@@ -188,8 +172,6 @@
       if (newPass && newPass !== confirmPass) {
         return setStatus("كلمة السر الجديدة غير متطابقة مع التأكيد.", "err");
       }
-
-      StockGitHub.saveConfig({ token });
 
       allUsers[userIdx] = {
         name: newName,
@@ -199,7 +181,6 @@
           : allUsers[userIdx].password_hash
       };
 
-      // Save locally first so changes work immediately without requiring a GitHub Token
       localStorage.setItem("local_preview_users.json", JSON.stringify(allUsers));
       StockGitHub.setSession(allUsers[userIdx]);
       StockGitHub.renderNavbar("profile");
@@ -209,38 +190,11 @@
 
       let msg = "تم حفظ الاسم والإيميل وكلمة السر المشفرة بنجاح!";
 
-      if (token) {
-        setStatus("جاري المزامنة مع users.json على GitHub...");
-        try {
-          const res = await StockGitHub.writeRepoJson(
-            "users.json",
-            allUsers,
-            `Update user profile (${newEmail})`,
-            currentSha
-          );
-          currentSha = res.sha;
-          localStorage.removeItem("local_preview_users.json");
-          msg = "تم حفظ التعديلات ومزامنتها في users.json على GitHub بنجاح!";
-        } catch (err) {
-          setStatus(`تم الحفظ في متصفحك بنجاح، لكن تعذرت المزامنة مع GitHub: ${err.message}`, "ok");
-          return;
-        }
-      }
-
       if (newPass) {
         const emailed = await maybeSendEmailNotice(newEmail, newName).catch(() => false);
         if (emailed) msg += " (وتم إرسال إشعار بالبريد الإلكتروني)";
       }
       setStatus(msg, "ok");
-    }
-
-    function downloadUsersJson() {
-      if (!allUsers.length) return;
-      const blob = new Blob([JSON.stringify(allUsers, null, 2) + "\n"], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "users.json";
-      a.click();
     }
 
     function logout() {
