@@ -6,9 +6,9 @@
   "timeframe": "15m",
   "period_label": "جلسة التداول الأمريكية",
   "base_price": 134.5,
-  "price": 132.4,
-  "change_percent": -1.56,
-  "direction": "down",
+  "price": 146.96,
+  "change_percent": 9.26,
+  "direction": "up",
   "up_ratio": 68,
   "down_ratio": 32,
   "volatility": 1.8,
@@ -48,7 +48,7 @@
     "jitter_percent": 0.15,
     "status_message": "السوق الأمريكي مفتوح - سهم NVDA نشط"
   },
-  "updated_at": "2026-12-07T23:06:50.220Z",
+  "updated_at": "2026-12-07T23:07:05.638Z",
   "candles": [
     {
       "time": "09:30",
@@ -253,9 +253,9 @@
     {
       "time": "15:45",
       "open": 142.45,
-      "high": 143.4,
+      "high": 146.96,
       "low": 132.4,
-      "close": 132.4,
+      "close": 146.96,
       "volume": 6700
     }
   ]
