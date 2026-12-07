@@ -624,10 +624,23 @@
       }
     }
 
+    function updateSyncKeyVisibility() {
+      const details = document.getElementById("syncKeyDetails");
+      const input = document.getElementById("syncKeyInput");
+      if (!details || !input) return;
+      const hasKey = Boolean(StockGitHub.getConfig().token);
+      details.style.display = hasKey ? "none" : "block";
+      if (hasKey) {
+        details.open = false;
+        input.value = "";
+      }
+    }
+
     function saveSyncKey() {
       const key = document.getElementById("syncKeyInput").value.trim();
       StockGitHub.saveConfig({ token: key });
-      setStatus(key ? "تم حفظ مفتاح النشر في متصفحك. اضغط الآن حفظ وتطبيق التعديلات." : "تم مسح المفتاح.", "ok");
+      updateSyncKeyVisibility();
+      setStatus(key ? "تم حفظ مفتاح النشر في متصفحك وإخفاؤه. اضغط الآن حفظ وتطبيق التعديلات." : "تم مسح المفتاح.", "ok");
     }
 
     async function saveSmart() {
@@ -639,11 +652,16 @@
 
       localStorage.setItem("local_preview_stock.json", JSON.stringify(model));
       const keyInput = document.getElementById("syncKeyInput")?.value.trim();
-      if (keyInput) StockGitHub.saveConfig({ token: keyInput });
+      if (keyInput) {
+        StockGitHub.saveConfig({ token: keyInput });
+        updateSyncKeyVisibility();
+      }
 
       const token = StockGitHub.getConfig().token;
       if (!token) {
-        document.getElementById("syncKeyDetails").open = true;
+        const details = document.getElementById("syncKeyDetails");
+        details.style.display = "block";
+        details.open = true;
         setStatus(`تم الحفظ في المتصفح فقط. لنشر التعديل في الملف الرئيسي وتشغيله فوراً في Laravel، أدخل مفتاح النشر أعلاه مرة واحدة.`, "err");
         return;
       }
@@ -660,6 +678,11 @@
         localStorage.removeItem("local_preview_stock.json");
         setStatus(`تم تحديث الملف الرئيسي بنجاح (${model.symbol}: $${model.price}) وسيظهر فوراً في برنامج Laravel!`, "ok");
       } catch (err) {
+        if (String(err.message || "").includes("401") || String(err.message || "").includes("403") || String(err.message || "").includes("Bad credentials")) {
+          const details = document.getElementById("syncKeyDetails");
+          details.style.display = "block";
+          details.open = true;
+        }
         setStatus(`تعذر النشر في الملف الرئيسي: ${err.message}`, "err");
       }
     }
@@ -720,8 +743,7 @@
       const user = await StockGitHub.requireAuth("admin");
       if (!user) return;
       StockGitHub.renderNavbar("admin");
-      const savedKey = StockGitHub.getConfig().token;
-      if (savedKey) document.getElementById("syncKeyInput").value = savedKey;
+      updateSyncKeyVisibility();
       loadFromGitHub();
     })();
   </script>
