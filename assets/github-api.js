@@ -324,8 +324,8 @@
     header.innerHTML = `
       <div class="topbar-inner">
         <a class="brand" href="index.html">
-          <span class="brand-badge ltr">US-PRO</span>
-          <span>منصة البورصة الأمريكية</span>
+          <span class="brand-badge ltr">Sahm</span>
+          <span>محفظة Sahm للتداول الإلكتروني</span>
         </a>
         <div class="nav-links">
           ${navHtml}
@@ -340,6 +340,14 @@
         clearSession();
         global.location.href = "login.html";
       });
+    }
+
+    if (!document.getElementById("app-footer")) {
+      const footer = document.createElement("footer");
+      footer.id = "app-footer";
+      footer.className = "site-footer";
+      footer.innerText = "محفظة Sahm للتداول الإلكتروني — هذا الموقع للاستخدام التجريبي فقط لا غير.";
+      document.body.appendChild(footer);
     }
   }
 

@@ -36,6 +36,12 @@ body {
   color: var(--text);
   line-height: 1.55;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
 }
 
 .ltr {
@@ -598,4 +604,13 @@ details.gh-settings[open] summary {
   font-size: 20px;
   font-weight: 800;
   flex-shrink: 0;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: rgba(7, 11, 20, 0.72);
+  color: var(--muted);
+  text-align: center;
+  padding: 12px 18px;
+  font-size: 12px;
 }
