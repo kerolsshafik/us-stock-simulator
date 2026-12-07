@@ -9,14 +9,14 @@
   "price": 146.96,
   "change_percent": 9.26,
   "direction": "up",
-  "up_ratio": 68,
-  "down_ratio": 32,
+  "up_ratio": 14,
+  "down_ratio": 86,
   "volatility": 1.8,
   "chart_type": "candlestick",
   "levels": {
-    "support": 133.2,
-    "resistance": 144.5,
-    "target": 148
+    "support": 132.57,
+    "resistance": 147.93,
+    "target": 151.37
   },
   "indicators": {
     "sma": {
@@ -48,215 +48,215 @@
     "jitter_percent": 0.15,
     "status_message": "السوق الأمريكي مفتوح - سهم NVDA نشط"
   },
-  "updated_at": "2026-12-07T23:07:47.607Z",
+  "updated_at": "2026-12-07T23:07:57.159Z",
   "candles": [
     {
       "time": "09:30",
       "open": 134.5,
-      "high": 135.4,
-      "low": 133.9,
-      "close": 135.1,
-      "volume": 4200
+      "high": 135.45,
+      "low": 132.83,
+      "close": 133.76,
+      "volume": 4653
     },
     {
       "time": "09:45",
-      "open": 135.1,
-      "high": 135.95,
-      "low": 134.7,
-      "close": 135.6,
-      "volume": 3850
+      "open": 133.76,
+      "high": 136.1,
+      "low": 132.57,
+      "close": 134.54,
+      "volume": 3592
     },
     {
       "time": "10:00",
-      "open": 135.6,
-      "high": 135.8,
-      "low": 134.1,
-      "close": 134.4,
-      "volume": 3100
+      "open": 134.54,
+      "high": 136.34,
+      "low": 132.73,
+      "close": 134.87,
+      "volume": 4093
     },
     {
       "time": "10:15",
-      "open": 134.4,
-      "high": 134.9,
-      "low": 133.4,
-      "close": 133.85,
-      "volume": 3600
+      "open": 134.87,
+      "high": 136.74,
+      "low": 133.96,
+      "close": 135.49,
+      "volume": 3930
     },
     {
       "time": "10:30",
-      "open": 133.85,
-      "high": 135.2,
-      "low": 133.6,
-      "close": 134.95,
-      "volume": 4100
+      "open": 135.49,
+      "high": 136.84,
+      "low": 134.92,
+      "close": 136.32,
+      "volume": 4474
     },
     {
       "time": "10:45",
-      "open": 134.95,
-      "high": 136.3,
-      "low": 134.8,
-      "close": 136.05,
-      "volume": 4700
+      "open": 136.32,
+      "high": 137.91,
+      "low": 135.45,
+      "close": 136.52,
+      "volume": 5060
     },
     {
       "time": "11:00",
-      "open": 136.05,
-      "high": 136.85,
-      "low": 135.65,
-      "close": 136.5,
-      "volume": 3950
+      "open": 136.52,
+      "high": 138.42,
+      "low": 135.27,
+      "close": 136.9,
+      "volume": 4680
     },
     {
       "time": "11:15",
-      "open": 136.5,
-      "high": 136.7,
-      "low": 135.2,
-      "close": 135.45,
-      "volume": 2900
+      "open": 136.9,
+      "high": 138.12,
+      "low": 136.16,
+      "close": 137.39,
+      "volume": 5013
     },
     {
       "time": "11:30",
-      "open": 135.45,
-      "high": 136.1,
-      "low": 135,
-      "close": 135.9,
-      "volume": 2650
+      "open": 137.39,
+      "high": 140.15,
+      "low": 136.52,
+      "close": 139.51,
+      "volume": 5219
     },
     {
       "time": "11:45",
-      "open": 135.9,
-      "high": 137.4,
-      "low": 135.75,
-      "close": 137.15,
-      "volume": 4900
+      "open": 139.51,
+      "high": 141.53,
+      "low": 137.29,
+      "close": 138.05,
+      "volume": 5080
     },
     {
       "time": "12:00",
-      "open": 137.15,
-      "high": 138.2,
-      "low": 136.9,
-      "close": 137.9,
-      "volume": 5100
+      "open": 138.05,
+      "high": 140.2,
+      "low": 137.36,
+      "close": 139.11,
+      "volume": 4954
     },
     {
       "time": "12:15",
-      "open": 137.9,
-      "high": 138.45,
-      "low": 137.1,
-      "close": 137.35,
-      "volume": 3300
+      "open": 139.11,
+      "high": 140.51,
+      "low": 138.03,
+      "close": 139.6,
+      "volume": 4108
     },
     {
       "time": "12:30",
-      "open": 137.35,
-      "high": 137.8,
-      "low": 136.4,
-      "close": 136.8,
-      "volume": 3150
+      "open": 139.6,
+      "high": 141.24,
+      "low": 139.19,
+      "close": 140.06,
+      "volume": 3554
     },
     {
       "time": "12:45",
-      "open": 136.8,
-      "high": 138.1,
-      "low": 136.65,
-      "close": 137.95,
-      "volume": 3700
+      "open": 140.06,
+      "high": 141.42,
+      "low": 139.7,
+      "close": 140.57,
+      "volume": 3799
     },
     {
       "time": "13:00",
-      "open": 137.95,
-      "high": 139,
-      "low": 137.7,
-      "close": 138.75,
-      "volume": 4450
+      "open": 140.57,
+      "high": 141.58,
+      "low": 140.03,
+      "close": 141.14,
+      "volume": 5237
     },
     {
       "time": "13:15",
-      "open": 138.75,
-      "high": 139.65,
-      "low": 138.4,
-      "close": 139.3,
-      "volume": 4800
+      "open": 141.14,
+      "high": 142.21,
+      "low": 140.66,
+      "close": 141.6,
+      "volume": 4821
     },
     {
       "time": "13:30",
-      "open": 139.3,
-      "high": 139.5,
-      "low": 138.1,
-      "close": 138.45,
-      "volume": 3400
+      "open": 141.6,
+      "high": 142.99,
+      "low": 140.59,
+      "close": 141.77,
+      "volume": 2877
     },
     {
       "time": "13:45",
-      "open": 138.45,
-      "high": 139.9,
-      "low": 138.3,
-      "close": 139.7,
-      "volume": 4300
+      "open": 141.77,
+      "high": 142.82,
+      "low": 140.54,
+      "close": 142.4,
+      "volume": 5456
     },
     {
       "time": "14:00",
-      "open": 139.7,
-      "high": 140.85,
-      "low": 139.5,
-      "close": 140.55,
-      "volume": 5300
+      "open": 142.4,
+      "high": 143.61,
+      "low": 141.26,
+      "close": 142.6,
+      "volume": 3135
     },
     {
       "time": "14:15",
-      "open": 140.55,
-      "high": 141.4,
-      "low": 140.15,
-      "close": 141.1,
-      "volume": 5600
+      "open": 142.6,
+      "high": 146.79,
+      "low": 140.64,
+      "close": 145.19,
+      "volume": 6844
     },
     {
       "time": "14:30",
-      "open": 141.1,
-      "high": 141.35,
-      "low": 139.8,
-      "close": 140.2,
-      "volume": 4050
+      "open": 145.19,
+      "high": 145.92,
+      "low": 144.47,
+      "close": 145.2,
+      "volume": 2677
     },
     {
       "time": "14:45",
-      "open": 140.2,
-      "high": 141.6,
-      "low": 140,
-      "close": 141.45,
-      "volume": 4650
+      "open": 145.2,
+      "high": 146.44,
+      "low": 142.53,
+      "close": 143.89,
+      "volume": 4044
     },
     {
       "time": "15:00",
-      "open": 141.45,
-      "high": 142.3,
-      "low": 141.1,
-      "close": 141.95,
-      "volume": 5400
+      "open": 143.89,
+      "high": 146.04,
+      "low": 143.3,
+      "close": 144.85,
+      "volume": 4604
     },
     {
       "time": "15:15",
-      "open": 141.95,
-      "high": 142.65,
-      "low": 141.5,
-      "close": 142.15,
-      "volume": 5800
+      "open": 144.85,
+      "high": 146.16,
+      "low": 144.13,
+      "close": 145.45,
+      "volume": 3959
     },
     {
       "time": "15:30",
-      "open": 142.15,
-      "high": 143.1,
-      "low": 141.75,
-      "close": 142.45,
-      "volume": 6100
+      "open": 145.45,
+      "high": 146.83,
+      "low": 144.57,
+      "close": 145.89,
+      "volume": 4796
     },
     {
       "time": "15:45",
-      "open": 142.45,
-      "high": 146.96,
-      "low": 132.4,
+      "open": 145.89,
+      "high": 147.93,
+      "low": 143.9,
       "close": 146.96,
-      "volume": 6700
+      "volume": 5092
     }
   ]
 }
