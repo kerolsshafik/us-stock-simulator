@@ -211,7 +211,6 @@
           <!-- Save Bar -->
           <div class="btn-row" style="margin-top:14px">
             <button class="btn" onclick="saveSmart()">حفظ وتطبيق التعديلات</button>
-            <button class="btn btn-secondary" onclick="saveLocalJsonFile()">حفظ في ملف stock.json المحلي</button>
             <button class="btn btn-secondary" onclick="clearLocalPreview()">استعادة البيانات الافتراضية</button>
           </div>
           <details id="syncKeyDetails" class="gh-settings" style="margin-top:10px">
@@ -685,53 +684,6 @@
         }
         setStatus(`تعذر النشر في الملف الرئيسي: ${err.message}`, "err");
       }
-    }
-
-    async function saveLocalJsonFile() {
-      if (!model) return;
-      syncMetaToModel();
-      syncIndicatorsToModel();
-      syncFlagsToModel();
-      model.updated_at = new Date().toISOString();
-
-      const jsonText = JSON.stringify(model, null, 2) + "\n";
-
-      if (typeof window.showSaveFilePicker === "function") {
-        try {
-          const handle = await window.showSaveFilePicker({
-            suggestedName: "stock.json",
-            types: [
-              {
-                description: "JSON File",
-                accept: { "application/json": [".json"] }
-              }
-            ]
-          });
-          const writable = await handle.createWritable();
-          await writable.write(jsonText);
-          await writable.close();
-          localStorage.setItem("local_preview_stock.json", jsonText);
-          setStatus(`تم حفظ التعديل مباشرة في ملف stock.json (${model.symbol}: $${model.price}) وسيظهر فوراً في برنامج Laravel!`, "ok");
-          return;
-        } catch (err) {
-          if (err && err.name === "AbortError") {
-            setStatus("تم إلغاء الحفظ في الملف.", "");
-            return;
-          }
-        }
-      }
-
-      const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "stock.json";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      localStorage.setItem("local_preview_stock.json", jsonText);
-      setStatus("تم تنزيل ملف stock.json المحدّث — استبدل به الملف داخل مجلد المشروع ليقرأه Laravel فوراً.", "ok");
     }
 
     function clearLocalPreview() {
