@@ -213,6 +213,16 @@
             <button class="btn" onclick="saveSmart()">حفظ وتطبيق التعديلات</button>
             <button class="btn btn-secondary" onclick="clearLocalPreview()">استعادة البيانات الافتراضية</button>
           </div>
+          <details id="syncKeyDetails" class="gh-settings" style="margin-top:10px">
+            <summary>إعداد مفتاح النشر السحابي (مرة واحدة لتحديث الملف الرئيسي)</summary>
+            <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+              <input type="password" id="syncKeyInput" class="ltr" placeholder="github_pat_..." style="flex:1" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="saveSyncKey()">حفظ المفتاح</button>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px">
+              يُحفظ في متصفحك فقط لتحديث ملف البيانات الرئيسي حتى يظهر فوراً في برنامج Laravel.
+            </div>
+          </details>
           <div id="saveStatus" class="status-box">جاهز للتعديل.</div>
         </div>
 
@@ -613,6 +623,12 @@
       }
     }
 
+    function saveSyncKey() {
+      const key = document.getElementById("syncKeyInput").value.trim();
+      StockGitHub.saveConfig({ token: key });
+      setStatus(key ? "تم حفظ مفتاح النشر في متصفحك. اضغط الآن حفظ وتطبيق التعديلات." : "تم مسح المفتاح.", "ok");
+    }
+
     async function saveSmart() {
       if (!model) return;
       syncMetaToModel();
@@ -621,7 +637,30 @@
       model.updated_at = new Date().toISOString();
 
       localStorage.setItem("local_preview_stock.json", JSON.stringify(model));
-      setStatus(`تم حفظ وتطبيق تعديلات ${model.symbol} ($${model.price}) بنجاح!`, "ok");
+      const keyInput = document.getElementById("syncKeyInput")?.value.trim();
+      if (keyInput) StockGitHub.saveConfig({ token: keyInput });
+
+      const token = StockGitHub.getConfig().token;
+      if (!token) {
+        document.getElementById("syncKeyDetails").open = true;
+        setStatus(`تم الحفظ في المتصفح فقط. لنشر التعديل في الملف الرئيسي وتشغيله فوراً في Laravel، أدخل مفتاح النشر أعلاه مرة واحدة.`, "err");
+        return;
+      }
+
+      setStatus("جاري حفظ ونشر القيم الجديدة في ملف البيانات الرئيسي...");
+      try {
+        const res = await StockGitHub.writeRepoJson(
+          "stock.json",
+          model,
+          `Update ${model.symbol} ($${model.price}, ${model.change_percent}%)`,
+          currentSha
+        );
+        currentSha = res.sha;
+        localStorage.removeItem("local_preview_stock.json");
+        setStatus(`تم تحديث الملف الرئيسي بنجاح (${model.symbol}: $${model.price}) وسيظهر فوراً في برنامج Laravel!`, "ok");
+      } catch (err) {
+        setStatus(`تعذر النشر في الملف الرئيسي: ${err.message}`, "err");
+      }
     }
 
     function clearLocalPreview() {
@@ -633,6 +672,8 @@
       const user = await StockGitHub.requireAuth("admin");
       if (!user) return;
       StockGitHub.renderNavbar("admin");
+      const savedKey = StockGitHub.getConfig().token;
+      if (savedKey) document.getElementById("syncKeyInput").value = savedKey;
       loadFromGitHub();
     })();
   </script>
