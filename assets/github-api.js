@@ -324,8 +324,8 @@
     header.innerHTML = `
       <div class="topbar-inner">
         <a class="brand" href="index.html">
-          <span class="brand-badge ltr">shams</span>
-          <span>منصة التداول للصناديق</span>
+          <span class="brand-badge ltr">US-PRO</span>
+          <span>منصة البورصة الأمريكية</span>
         </a>
         <div class="nav-links">
           ${navHtml}
@@ -346,7 +346,7 @@
       const footer = document.createElement("footer");
       footer.id = "app-footer";
       footer.className = "site-footer";
-      footer.innerText = "منصة التداول للصناديق — هذا الموقع للاستخدام التجريبي فقط لا غير.";
+      footer.innerText = "منصة البورصة الأمريكية — هذا الموقع للاستخدام التجريبي فقط لا غير.";
       document.body.appendChild(footer);
     }
   }
