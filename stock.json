@@ -6,8 +6,8 @@
   "timeframe": "15m",
   "period_label": "جلسة التداول الأمريكية",
   "base_price": 421.5,
-  "price": 646.36,
-  "change_percent": 53.35,
+  "price": 547.35,
+  "change_percent": 29.86,
   "direction": "up",
   "up_ratio": 68,
   "down_ratio": 32,
@@ -48,7 +48,7 @@
     "jitter_percent": 0.15,
     "status_message": "السوق الأمريكي مفتوح - سهم MSFT نشط"
   },
-  "updated_at": "2026-12-08T02:08:30.581Z",
+  "updated_at": "2026-12-09T18:24:11.405Z",
   "candles": [
     {
       "time": "09:30",
@@ -262,8 +262,8 @@
       "time": "16:00",
       "open": 604.53,
       "high": 646.36,
-      "low": 600.2,
-      "close": 646.36,
+      "low": 547.35,
+      "close": 547.35,
       "volume": 8985
     }
   ]
